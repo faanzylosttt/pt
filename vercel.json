@@ -5,8 +5,8 @@
       "destination": "https://zakzznokos.com/api/:path*"
     },
     {
-      "source": "/api/(.*)",
-      "destination": "/api/pay.js"
+      "source": "/pay/:path*",
+      "destination": "https://www.fandirr.store/api/payment/:path*"
     }
   ]
 }
