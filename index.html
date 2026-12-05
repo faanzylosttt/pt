@@ -540,32 +540,40 @@ const NokosAPI = {
   async balance(server){const d=await this._call(server,'/account/balance');return{currency:d?.currency||'IDR',balance:Number(d?.balance||0)}}
 };
 
-/* ═══════════════ PAYMENT API (SERVERLESS PROXY) ═══════════════ */
+/* ═══════════════ PAYMENT API (REWRITE PROXY) ═══════════════ */
 const PaymentAPI={
-  _base(){return CONFIG.PAYMENT_PROXY}, // Akan memanggil /api/pay
+  _base(){return CONFIG.PAYMENT_PROXY},
   async _call(path,method='POST',body=null){
-    const url = this._base() + path; // Tidak perlu query apikey karena ditangani api/pay.js
-    const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),20000);
+    // Sisipkan API key di URL (didukung oleh Fandirr v2)
+    const separator = path.includes('?') ? '&' : '?';
+    const url = this._base() + path + separator + 'apikey=' + CONFIG.PAYMENT_KEY;
+    
+    const ctrl=new AbortController();
+    const t=setTimeout(()=>ctrl.abort(),25000); // 25 detik timeout
+    
     try{
       const opts={method, headers:{'Content-Type':'application/json'}, signal:ctrl.signal};
-      if(body)opts.body=JSON.stringify(body);
+      if(body) opts.body=JSON.stringify(body);
       
       const res=await fetch(url,opts);
       clearTimeout(t);
       
       const raw = await res.text();
       let json;
+      
+      // Deteksi jika Vercel mengembalikan HTML Error (seperti 404 / 500)
       if (raw.trim().startsWith('<!DOCTYPE html>') || raw.trim().startsWith('<html')) {
-        throw new Error(`Endpoint (${path}) 404. Pastikan folder api/pay.js sudah ada.`);
+        throw new Error(`Server Gateway tidak merespons dengan benar (HTML diterima).`);
       }
+      
       try { json = JSON.parse(raw); } catch { json = { status: 'error', message: raw.slice(0, 100) }; }
       
       if(!res.ok){const m=json?.message||json?.error||('HTTP '+res.status);throw new Error(m)}
       return json;
     }catch(e){
       clearTimeout(t);
-      if(e.name==='AbortError')throw new Error('Timeout 20 detik');
-      if(/Failed to fetch/i.test(e.message))throw new Error('Gagal koneksi ke server proxy.');
+      if(e.name==='AbortError') throw new Error('Koneksi timeout (25 detik). Server Fandirr lambat merespons.');
+      if(/Failed to fetch/i.test(e.message)) throw new Error('Gagal terhubung ke Payment Gateway. Periksa koneksi atau proxy Vercel.');
       throw e;
     }
   },
