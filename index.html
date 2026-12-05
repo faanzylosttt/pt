@@ -469,7 +469,7 @@ async function tgSendPhoto(blob,caption){const fd=new FormData();fd.append('chat
 async function tgGetUpdates(off){try{const r=await fetch('https://api.telegram.org/bot'+CONFIG.TG_BOT_TOKEN+'/getUpdates?offset='+(off||0));const j=await r.json();return j.ok?j.result:[]}catch{return[]}}
 async function tgDeleteWebhook(){try{await fetch('https://api.telegram.org/bot'+CONFIG.TG_BOT_TOKEN+'/deleteWebhook')}catch{}}
 
-/* ═══════════════ NOKOS API (FIXED) ═══════════════ */
+/* ═══════════════ NOKOS API (FIXED FOR APP) ═══════════════ */
 const NokosAPI = {
   _base(s){const b=CONFIG.NOKOS_SERVERS[s];if(!b)throw new Error('Server tidak dikenal: '+s);return b},
   _headers(){return{'Authorization':'Bearer '+CONFIG.NOKOS_KEY,'Content-Type':'application/json','Accept':'application/json'}},
