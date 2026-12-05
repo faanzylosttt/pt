@@ -11,11 +11,17 @@ const CONFIG = {
   },
 
   PAYMENT_BASE: "https://www.fandirr.store/api/payment",
-  PAYMENT_PROXY: "/pay", // <-- Gunakan ini
+  PAYMENT_PROXY: "/pay",
   PAYMENT_KEY: "163eb1d40912e77fee32c70935aacb137055dc91b6bfc77ba43f1636014cf5b8",
   PAYMENT_CREATE_PATH: "/deposit",
   PAYMENT_STATUS_PATH: "/status",
   PAYMENT_CANCEL_PATH: "/update-status",
+
+  // --- KONFIGURASI IPAYMU ---
+  IPAYMU_VA: "1179002281704226",
+  IPAYMU_API_KEY: "8E50A25F-80F3-4B3C-A483-440E565AA0C0",
+  IPAYMU_PROXY: "/ipaymu",
+  // ---------------------------
 
   TG_BOT_TOKEN: "9156022514:AAEP9TXLIQ-8YHAvcigeKzaUJYgGrFkI4uY",
   TG_ADMIN_CHAT_ID: "7538115151",
