@@ -469,7 +469,7 @@ async function tgSendPhoto(blob,caption){const fd=new FormData();fd.append('chat
 async function tgGetUpdates(off){try{const r=await fetch('https://api.telegram.org/bot'+CONFIG.TG_BOT_TOKEN+'/getUpdates?offset='+(off||0));const j=await r.json();return j.ok?j.result:[]}catch{return[]}}
 async function tgDeleteWebhook(){try{await fetch('https://api.telegram.org/bot'+CONFIG.TG_BOT_TOKEN+'/deleteWebhook')}catch{}}
 
-/* ═══════════════ NOKOS API ═══════════════ */
+/* ═══════════════ NOKOS API (FIXED) ═══════════════ */
 const NokosAPI = {
   _base(s){const b=CONFIG.NOKOS_SERVERS[s];if(!b)throw new Error('Server tidak dikenal: '+s);return b},
   _headers(){return{'Authorization':'Bearer '+CONFIG.NOKOS_KEY,'Content-Type':'application/json','Accept':'application/json'}},
@@ -485,9 +485,22 @@ const NokosAPI = {
       return json?.data!==undefined?json.data:json;
     }catch(e){clearTimeout(t);if(e.name==='AbortError')throw new Error('Timeout 20 detik');throw e}
   },
-  async listCountries(server){const d=await this._call(server,'/countries');return(Array.isArray(d)?d:[]).map(c=>({id:String(c.id),code:c.code||'',name:c.name||'',flag:c.flag||c.iso_code||''}))},
-  async listServices(server,countryId){const d=await this._call(server,'/services','GET',null,{country_id:countryId});return(Array.isArray(d)?d:[]).map(s=>({id:String(s.id),name:s.name||s.id,price:Number(s.price||0),stock:s.stock}))},
-  async listProducts(server,serviceId,countryId){const d=await this._call(server,'/products','GET',null,{service_id:serviceId,country_id:countryId});return(Array.isArray(d)?d:[]).map(p=>({id:String(p.id),name:p.name||('Varian '+p.id),price:Number(p.price||0),stock:p.stock,successRate:p.successRate}))},
+  async listCountries(server){
+    // Server 'app' tidak punya negara, lempar error agar ditangani UI
+    if (server === 'app') throw new Error('Server App Premium tidak memiliki daftar negara.');
+    const d=await this._call(server,'/countries');
+    return(Array.isArray(d)?d:[]).map(c=>({id:String(c.id),code:c.code||'',name:c.name||'',flag:c.flag||c.iso_code||''}))
+  },
+  async listServices(server,countryId){
+    const query = server === 'app' ? {} : {country_id: countryId};
+    const d=await this._call(server,'/services','GET',null,query);
+    return(Array.isArray(d)?d:[]).map(s=>({id:String(s.id),name:s.name||s.id,price:Number(s.price||0),stock:s.stock}))
+  },
+  async listProducts(server,serviceId,countryId){
+    const query = server === 'app' ? {service_id: serviceId} : {service_id: serviceId, country_id: countryId};
+    const d=await this._call(server,'/products','GET',null,query);
+    return(Array.isArray(d)?d:[]).map(p=>({id:String(p.id),name:p.name||('Varian '+p.id),price:Number(p.price||0),stock:p.stock,successRate:p.successRate}))
+  },
   async buy(server,productId){
     const d=await this._call(server,'/orders/create','POST',{product_id:productId});
     const accountID=d?.id??d?.invoice_id??d?.account_id??d?.order_id??d?.ref;
@@ -525,12 +538,15 @@ const NokosAPI = {
   async balance(server){const d=await this._call(server,'/account/balance');return{currency:d?.currency||'IDR',balance:Number(d?.balance||0)}}
 };
 
-/* ═══════════════ PAYMENT API (FANDIRR v2) ═══════════════ */
+/* ═══════════════ PAYMENT API (FANDIRR FIXED) ═══════════════ */
 const PaymentAPI={
   _base(){return CONFIG.PAYMENT_PROXY||CONFIG.PAYMENT_BASE},
   _headers(){return{'Content-Type':'application/json','X-API-Key':CONFIG.PAYMENT_KEY,'Authorization':'Bearer '+CONFIG.PAYMENT_KEY}},
   async _call(path,method='POST',body=null){
-    const url=this._base()+path;
+    // Tambahkan apikey di query string sebagai fallback jika proxy membuang header
+    const separator = path.includes('?') ? '&' : '?';
+    const url = this._base() + path + separator + 'apikey=' + CONFIG.PAYMENT_KEY;
+    
     const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),20000);
     try{
       const opts={method,headers:this._headers(),signal:ctrl.signal};
@@ -557,15 +573,23 @@ const PaymentAPI={
     }
   },
   async createQris(amount){
-    const r=await this._call(CONFIG.PAYMENT_CREATE_PATH || '/deposit','POST',{amount:Number(amount),fee:0});
+    const r = await this._call(CONFIG.PAYMENT_CREATE_PATH || '/deposit', 'POST', {amount:Number(amount),fee:0});
     if(r.status!=='success') throw new Error(r.message||'Gagal create QRIS');
-    const d=r.data;
+    
+    // Ekstrak data dengan aman
+    const data = r.data || r;
+    const qrUrl = data.qrCodeUrl || data.qr_url || data.qris_url;
+    if(!qrUrl) {
+      console.error('Respons Fandirr:', r);
+      throw new Error('Provider tidak mengembalikan QR URL. Respons: ' + JSON.stringify(r).slice(0, 100));
+    }
+    
     return {
-      id: d.orderId,
-      total: d.amountToPay,
-      qr_url: d.qrCodeUrl,
-      expires_at: d.expiryTime,
-      unique_code: d.uniqueCode
+      id: data.orderId || data.id,
+      total: data.amountToPay || data.total || amount,
+      qr_url: qrUrl,
+      expires_at: data.expiryTime || data.expires_at,
+      unique_code: data.uniqueCode || 0
     };
   },
   async checkStatus(orderId){
@@ -833,10 +857,8 @@ async function createDepositAuto(amount){
     
     // 1. Minta QRIS ke Fandirr
     const pay = await PaymentAPI.createQris(amount);
-    if(!pay.qr_url) throw new Error('Provider tidak mengembalikan QR URL');
     
     // 2. Catat di database Supabase dengan total persis dari Fandirr
-    // (Kita gunakan RPC khusus agar tidak menambah unique code lagi)
     const dep = await rpc('create_auto_deposit', {
         p_u: state.session.username, 
         p_h: state.session.hash, 
@@ -1026,7 +1048,17 @@ function initServerTabs(){
 function nokosResetToServer(server){
   state.nokos.server=server;state.nokos.step='country';state.nokos.country=null;state.nokos.service=null;state.nokos.product=null;
   $$('.server-tab').forEach(b=>b.classList.toggle('active',b.dataset.s===server));
-  updateBreadcrumb();nokosShowStep('country');nokosLoadCountries(server);
+  updateBreadcrumb();
+  
+  // Jika server 'app', langsung ke step service tanpa pilih negara
+  if(server === 'app'){
+    state.nokos.country = {id:'app', name:'App Premium'};
+    nokosShowStep('service');
+    nokosLoadServices('app', 'app');
+  } else {
+    nokosShowStep('country');
+    nokosLoadCountries(server);
+  }
 }
 function updateBreadcrumb(){
   const n=state.nokos;$('#nokos-breadcrumb').style.display='flex';$('#bc-server').textContent=n.server;
