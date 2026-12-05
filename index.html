@@ -60,10 +60,13 @@ label input,label select,label textarea{margin-top:6px}
 .main{max-width:1100px;margin:0 auto;padding:24px 16px 120px}
 .page{display:none}.page.active{display:block;animation:pageIn .35s var(--ease)}
 @keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.card{position:relative;background:var(--paper-white);border:var(--border);border-radius:var(--radius-lg);padding:24px 26px;margin-bottom:20px;box-shadow:var(--shadow-md);transition:all .25s var(--ease);overflow:hidden}
-.card::before{content:"";position:absolute;top:0;right:0;width:40px;height:40px;background:linear-gradient(135deg,var(--gold-light) 0%,var(--gold-light) 48%,var(--gold-mid) 50%,var(--gold-deep) 100%);clip-path:polygon(0 0,100% 0,100% 100%);pointer-events:none;z-index:1}
-.card::after{content:"";position:absolute;top:0;right:0;width:40px;height:40px;background:linear-gradient(225deg,transparent 47%,var(--ink) 48%,var(--ink) 52%,transparent 53%);pointer-events:none;z-index:2}
+
+/* --- ORIGAMI CARD THEME --- */
+.card{position:relative;background:var(--paper-white);border:var(--border);border-radius:4px;padding:24px 26px;margin-bottom:20px;box-shadow:var(--shadow-md);transition:all .25s var(--ease);overflow:hidden}
+.card::before{content:"";position:absolute;top:0;right:0;width:48px;height:48px;background:linear-gradient(225deg,var(--gold-light) 0%,var(--gold-light) 45%,var(--gold-mid) 50%,var(--gold-deep) 100%);clip-path:polygon(0 0,100% 0,0 100%);pointer-events:none;z-index:1;box-shadow:-2px 2px 4px rgba(0,0,0,.1)}
+.card::after{content:"";position:absolute;top:0;right:0;width:48px;height:48px;background:linear-gradient(135deg,transparent 48%,var(--ink) 49%,var(--ink) 51%,transparent 52%);pointer-events:none;z-index:2}
 .card:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow-lg)}
+
 .ribbon{display:inline-block;margin-bottom:18px;padding:9px 34px 9px 20px;background:linear-gradient(135deg,var(--gold-light),var(--gold));border:var(--border);border-right:none;font-family:'Playfair Display',serif;font-size:19px;font-weight:900;color:var(--ink);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 50%,100% 100%,0 100%);box-shadow:var(--shadow-sm);letter-spacing:-.01em}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 26px;border:var(--border);border-radius:999px;background:linear-gradient(135deg,var(--gold-light),var(--gold));color:var(--ink);font-weight:800;font-size:15px;box-shadow:var(--shadow-md);transition:all .2s var(--ease);text-decoration:none;cursor:pointer;position:relative;overflow:hidden}
 .btn::after{content:"";position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);transition:left .6s}
@@ -78,11 +81,11 @@ label input,label select,label textarea{margin-top:6px}
 .btn.small{min-height:38px;padding:8px 16px;font-size:13px;box-shadow:var(--shadow-sm)}
 .btn.block{display:flex;width:100%}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px}
-.chip{padding:10px 20px;min-height:44px;border:var(--border);border-radius:999px;font-weight:800;font-size:14px;background:var(--paper-white);box-shadow:var(--shadow-sm);transition:all .15s var(--ease)}
+.chip{padding:10px 20px;min-height:44px;border:var(--border);border-radius:4px;font-weight:800;font-size:14px;background:var(--paper-white);box-shadow:var(--shadow-sm);transition:all .15s var(--ease)}
 .chip:nth-child(6n+1){background:#fff3c8}.chip:nth-child(6n+2){background:#ffe0d3}.chip:nth-child(6n+3){background:#d1f0e8}.chip:nth-child(6n+4){background:#ffd9dd}.chip:nth-child(6n+5){background:#d6e5ff}.chip:nth-child(6n+6){background:#dff3c4}
 .chip:hover{transform:translate(-1px,-1px);box-shadow:var(--shadow-md)}
 .chip.active{background:linear-gradient(135deg,var(--gold-light),var(--gold))!important;transform:translate(-2px,-2px);box-shadow:var(--shadow-md)}
-.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;border:var(--border);text-transform:uppercase;letter-spacing:.05em}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:4px;font-size:11px;font-weight:800;border:var(--border);text-transform:uppercase;letter-spacing:.05em}
 .badge.pending{background:#fff3c8}.badge.checking{background:#d6e5ff}
 .badge.success,.badge.approved,.badge.done{background:#d1f0e8}
 .badge.rejected,.badge.failed{background:#ffd9dd}
@@ -91,51 +94,51 @@ label input,label select,label textarea{margin-top:6px}
 .headline-box .kicker{font-size:11px;text-transform:uppercase;letter-spacing:3px;color:var(--coral-deep);font-weight:900;margin-bottom:6px}
 .headline-box .headline{font-family:'Playfair Display',serif;font-size:clamp(24px,6vw,38px);font-weight:900;line-height:1.1;margin:0 0 8px;letter-spacing:-.02em}
 .ad-box{border:2px dashed var(--ink);padding:18px;text-align:center;font-style:italic;background:var(--paper-light);border-radius:var(--radius-md);font-size:14px;color:var(--ink-soft)}
-.total-box{border:4px double var(--ink);padding:20px;text-align:center;background:var(--paper-white);margin:18px 0;border-radius:var(--radius-md)}
+.total-box{border:4px double var(--ink);padding:20px;text-align:center;background:var(--paper-white);margin:18px 0;border-radius:4px}
 .total-box .label{font-size:11px;text-transform:uppercase;letter-spacing:3px;font-weight:900;color:var(--ink-mute);margin-bottom:6px}
 .total-box .amount{font-family:'Playfair Display',serif;font-size:clamp(30px,9vw,52px);font-weight:900;margin:0;line-height:1;color:var(--ink);letter-spacing:-.02em;word-break:break-all}
 .total-box .detail{font-size:12px;color:var(--ink-mute);margin-top:8px}
-.qris-wrap{text-align:center;padding:16px;background:var(--paper-white);border:var(--border);border-radius:var(--radius-md);margin:16px 0;box-shadow:var(--shadow-sm)}
-.qris-wrap img{max-width:100%;height:auto;display:block;margin:0 auto;border-radius:var(--radius-sm)}
+.qris-wrap{text-align:center;padding:16px;background:var(--paper-white);border:var(--border);border-radius:4px;margin:16px 0;box-shadow:var(--shadow-sm)}
+.qris-wrap img{max-width:100%;height:auto;display:block;margin:0 auto;border-radius:4px}
 .row-item{display:flex;justify-content:space-between;gap:14px;padding:16px 0;border-bottom:1px dashed rgba(20,20,20,.2);font-size:14px}
 .row-item:last-child{border-bottom:none}
 .row-item .meta{font-size:12px;color:var(--ink-mute);margin-top:4px}
 .row-item .right{text-align:right;white-space:nowrap;font-weight:800;font-size:15px}
 .subtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
-.subtabs button{padding:10px 18px;min-height:42px;border:var(--border);border-radius:999px;background:var(--paper-white);font-weight:700;font-size:13px;box-shadow:var(--shadow-sm);transition:all .15s var(--ease)}
+.subtabs button{padding:10px 18px;min-height:42px;border:var(--border);border-radius:4px;background:var(--paper-white);font-weight:700;font-size:13px;box-shadow:var(--shadow-sm);transition:all .15s var(--ease)}
 .subtabs button:hover{transform:translate(-1px,-1px);box-shadow:var(--shadow-md)}
 .subtabs button.active{background:linear-gradient(135deg,var(--gold-light),var(--gold));transform:translate(-1px,-1px);box-shadow:var(--shadow-md)}
 #toast-container{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:10px;pointer-events:none;width:90%;max-width:440px}
-.toast{background:var(--ink);color:var(--paper-white);padding:14px 22px;border-radius:var(--radius-md);font-weight:700;font-size:14px;box-shadow:0 10px 25px rgba(0,0,0,.35);pointer-events:auto;text-align:center;animation:toastIn .3s var(--ease-bounce);border:var(--border)}
+.toast{background:var(--ink);color:var(--paper-white);padding:14px 22px;border-radius:4px;font-weight:700;font-size:14px;box-shadow:0 10px 25px rgba(0,0,0,.35);pointer-events:auto;text-align:center;animation:toastIn .3s var(--ease-bounce);border:var(--border)}
 .toast.success{background:var(--mint-deep)}.toast.error{background:var(--coral-deep)}
 @keyframes toastIn{from{opacity:0;transform:translateY(20px) scale(.95)}to{opacity:1;transform:none}}
 .modal-overlay{position:fixed;inset:0;background:rgba(20,20,20,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px;animation:modalFade .2s var(--ease)}
 @keyframes modalFade{from{opacity:0}to{opacity:1}}
-.modal-content{background:var(--paper-white);border:var(--border);border-radius:var(--radius-lg);max-width:560px;width:100%;max-height:90vh;overflow-y:auto;padding:26px;box-shadow:var(--shadow-xl);animation:modalIn .3s var(--ease-bounce);position:relative}
+.modal-content{background:var(--paper-white);border:var(--border);border-radius:4px;max-width:560px;width:100%;max-height:90vh;overflow-y:auto;padding:26px;box-shadow:var(--shadow-xl);animation:modalIn .3s var(--ease-bounce);position:relative}
 @keyframes modalIn{from{opacity:0;transform:translateY(20px) scale(.97)}to{opacity:1;transform:none}}
 .server-tabs{display:flex;flex-wrap:wrap;gap:8px}
-.server-tab{padding:10px 18px;min-height:44px;border:var(--border);border-radius:999px;background:var(--paper-white);font-weight:800;font-size:14px;box-shadow:var(--shadow-sm);transition:all .15s var(--ease);letter-spacing:.03em}
+.server-tab{padding:10px 18px;min-height:44px;border:var(--border);border-radius:4px;background:var(--paper-white);font-weight:800;font-size:14px;box-shadow:var(--shadow-sm);transition:all .15s var(--ease);letter-spacing:.03em}
 .server-tab:hover{transform:translate(-1px,-1px);box-shadow:var(--shadow-md)}
 .server-tab.active{background:linear-gradient(135deg,var(--gold-light),var(--gold));transform:translate(-1px,-1px);box-shadow:var(--shadow-md)}
 .wizard-progress{display:flex;align-items:center;gap:8px;margin-bottom:20px}
-.wizard-progress .step-dot{flex:1;height:6px;background:var(--paper-deep);border:1px solid var(--ink);border-radius:999px;transition:background .3s var(--ease)}
+.wizard-progress .step-dot{flex:1;height:6px;background:var(--paper-deep);border:1px solid var(--ink);border-radius:4px;transition:background .3s var(--ease)}
 .wizard-progress .step-dot.active{background:linear-gradient(90deg,var(--gold-light),var(--gold))}
 .wizard-progress .step-dot.done{background:var(--mint)}
 .wizard-step{display:none}.wizard-step.active{display:block;animation:stepIn .3s var(--ease)}
 @keyframes stepIn{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
-.breadcrumb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;background:var(--paper-light);border:var(--border);border-radius:var(--radius-md);margin-bottom:16px;font-size:13px;box-shadow:var(--shadow-xs)}
+.breadcrumb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;background:var(--paper-light);border:var(--border);border-radius:4px;margin-bottom:16px;font-size:13px;box-shadow:var(--shadow-xs)}
 .breadcrumb a{font-weight:800;color:var(--gold-deep);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .grid-2{display:grid;grid-template-columns:1fr;gap:12px}
 @media(min-width:560px){.grid-2{grid-template-columns:1fr 1fr}}
 @media(min-width:900px){.grid-2{grid-template-columns:1fr 1fr 1fr}}
-.pick-card{display:flex;align-items:center;gap:14px;padding:14px 16px;border:var(--border);border-radius:var(--radius-md);background:var(--paper-white);cursor:pointer;transition:all .2s var(--ease);box-shadow:var(--shadow-sm)}
+.pick-card{display:flex;align-items:center;gap:14px;padding:14px 16px;border:var(--border);border-radius:4px;background:var(--paper-white);cursor:pointer;transition:all .2s var(--ease);box-shadow:var(--shadow-sm)}
 .pick-card:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow-md)}
 .pick-card .flag{font-size:26px;font-weight:800;color:var(--gold-deep);min-width:38px;text-align:center;line-height:1}
 .pick-card .info{flex:1;min-width:0}
 .pick-card .name{font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pick-card .sub{font-size:12px;color:var(--ink-mute);margin-top:3px}
 .pick-card .arrow{color:var(--gold-deep);font-weight:900;font-size:18px}
-.variant-card{display:flex;justify-content:space-between;align-items:center;padding:16px;border:var(--border);border-radius:var(--radius-md);background:var(--paper-white);cursor:pointer;gap:14px;margin-bottom:12px;transition:all .2s var(--ease);box-shadow:var(--shadow-sm)}
+.variant-card{display:flex;justify-content:space-between;align-items:center;padding:16px;border:var(--border);border-radius:4px;background:var(--paper-white);cursor:pointer;gap:14px;margin-bottom:12px;transition:all .2s var(--ease);box-shadow:var(--shadow-sm)}
 .variant-card:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow-md)}
 .variant-card .info{flex:1;min-width:0}
 .variant-card .name{font-weight:800;font-size:14px}
@@ -144,21 +147,21 @@ label input,label select,label textarea{margin-top:6px}
 .spinner{display:inline-block;width:18px;height:18px;border:3px solid rgba(20,20,20,.15);border-top-color:var(--ink);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:8px}
 .spinner.lg{width:32px;height:32px;border-width:4px}
 @keyframes spin{to{transform:rotate(360deg)}}
-.balance-banner{padding:14px 18px;background:linear-gradient(135deg,var(--gold-light),var(--gold));border:var(--border);border-radius:var(--radius-md);display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font-weight:800;gap:10px;flex-wrap:wrap;box-shadow:var(--shadow-sm)}
+.balance-banner{padding:14px 18px;background:linear-gradient(135deg,var(--gold-light),var(--gold));border:var(--border);border-radius:4px;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font-weight:800;gap:10px;flex-wrap:wrap;box-shadow:var(--shadow-sm)}
 .empty-state{text-align:center;padding:40px 24px}
 .empty-state .icon{font-size:56px;opacity:.35;line-height:1;margin-bottom:12px}
 .empty-state .title{font-weight:800;margin:8px 0 6px;font-family:'Playfair Display',serif;font-size:20px}
 .empty-state .desc{font-size:13px;color:var(--ink-mute);word-break:break-word;max-width:400px;margin:0 auto}
 .empty-state .actions{margin-top:18px}
-.order-number{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;word-break:break-all;background:var(--paper-light);padding:16px;border-radius:var(--radius-md);border:2px dashed var(--ink);margin:10px 0;text-align:center;letter-spacing:.5px}
-.order-otp{font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:700;letter-spacing:6px;text-align:center;padding:20px;background:var(--paper-light);border-radius:var(--radius-md);border:3px solid var(--gold);margin:10px 0;min-height:70px;display:flex;align-items:center;justify-content:center;transition:all .4s var(--ease)}
+.order-number{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;word-break:break-all;background:var(--paper-light);padding:16px;border-radius:4px;border:2px dashed var(--ink);margin:10px 0;text-align:center;letter-spacing:.5px}
+.order-otp{font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:700;letter-spacing:6px;text-align:center;padding:20px;background:var(--paper-light);border-radius:4px;border:3px solid var(--gold);margin:10px 0;min-height:70px;display:flex;align-items:center;justify-content:center;transition:all .4s var(--ease)}
 .order-otp.waiting{font-size:13px;letter-spacing:1px;color:var(--ink-mute);font-weight:600;font-family:'Inter',sans-serif}
 .order-otp.success{border-color:var(--mint-deep);background:#e8fff5}
 .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
-.stat-cell{border:var(--border);border-radius:var(--radius-md);padding:14px;background:var(--paper-white);box-shadow:var(--shadow-xs)}
+.stat-cell{border:var(--border);border-radius:4px;padding:14px;background:var(--paper-white);box-shadow:var(--shadow-xs)}
 .stat-cell .lbl{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--ink-mute);font-weight:800}
 .stat-cell .val{font-family:'Playfair Display',serif;font-size:24px;font-weight:900;margin-top:6px;color:var(--ink)}
-.article-card{background:var(--paper-white);border:var(--border);border-radius:var(--radius-md);padding:0;margin-bottom:16px;box-shadow:var(--shadow-sm);cursor:pointer;transition:all .2s var(--ease);overflow:hidden}
+.article-card{background:var(--paper-white);border:var(--border);border-radius:4px;padding:0;margin-bottom:16px;box-shadow:var(--shadow-sm);cursor:pointer;transition:all .2s var(--ease);overflow:hidden}
 .article-card:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow-md)}
 .article-card img{width:100%;height:180px;object-fit:cover;display:block;border-bottom:var(--border)}
 .article-card .content{padding:18px 20px}
@@ -177,7 +180,7 @@ label input,label select,label textarea{margin-top:6px}
 .mono{font-family:'JetBrains Mono',monospace}
 pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-radius:var(--radius-md);font-size:11px;overflow-x:auto;max-height:300px;white-space:pre-wrap;word-break:break-all;font-family:'JetBrains Mono',monospace}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.card:hover,.btn:hover,.chip:hover,.pick-card:hover{transform:none!important}}
-@media(max-width:640px){.masthead{padding:22px 16px 18px}.masthead h1{font-size:44px}.masthead .crane{width:44px;height:44px}.main{padding:18px 12px 100px}.card{padding:18px}.card::before,.card::after{width:32px;height:32px}.balance-card,.uid-card{font-size:13px;padding:7px 14px}.ribbon{font-size:17px;padding:8px 28px 8px 16px}.order-otp{font-size:24px;letter-spacing:4px}.order-number{font-size:18px}}
+@media(max-width:640px){.masthead{padding:22px 16px 18px}.masthead h1{font-size:44px}.masthead .crane{width:44px;height:44px}.main{padding:18px 12px 100px}.card{padding:18px}.card::before,.card::after{width:36px;height:36px}.balance-card,.uid-card{font-size:13px;padding:7px 14px}.ribbon{font-size:17px;padding:8px 28px 8px 16px}.order-otp{font-size:24px;letter-spacing:4px}.order-number{font-size:18px}}
 </style>
 </head>
 <body>
@@ -486,8 +489,7 @@ const NokosAPI = {
     }catch(e){clearTimeout(t);if(e.name==='AbortError')throw new Error('Timeout 20 detik');throw e}
   },
   async listCountries(server){
-    // Server 'app' tidak punya negara, lempar error agar ditangani UI
-    if (server === 'app') throw new Error('Server App Premium tidak memiliki daftar negara.');
+    if (server === 'app') throw new Error('App Premium tidak butuh negara.');
     const d=await this._call(server,'/countries');
     return(Array.isArray(d)?d:[]).map(c=>({id:String(c.id),code:c.code||'',name:c.name||'',flag:c.flag||c.iso_code||''}))
   },
@@ -538,31 +540,32 @@ const NokosAPI = {
   async balance(server){const d=await this._call(server,'/account/balance');return{currency:d?.currency||'IDR',balance:Number(d?.balance||0)}}
 };
 
-/* ═══════════════ PAYMENT API (FANDIRR) ═══════════════ */
+/* ═══════════════ PAYMENT API (SERVERLESS PROXY) ═══════════════ */
 const PaymentAPI={
-  _base(){return CONFIG.PAYMENT_PROXY||CONFIG.PAYMENT_BASE},
-  _headers(){return{'Content-Type':'application/json','X-API-Key':CONFIG.PAYMENT_KEY,'Authorization':'Bearer '+CONFIG.PAYMENT_KEY}},
+  _base(){return CONFIG.PAYMENT_PROXY}, // Akan memanggil /api/pay
   async _call(path,method='POST',body=null){
-    const separator = path.includes('?') ? '&' : '?';
-    const url = this._base() + path + separator + 'apikey=' + CONFIG.PAYMENT_KEY;
+    const url = this._base() + path; // Tidak perlu query apikey karena ditangani api/pay.js
     const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),20000);
     try{
-      const opts={method,headers:this._headers(),signal:ctrl.signal};
+      const opts={method, headers:{'Content-Type':'application/json'}, signal:ctrl.signal};
       if(body)opts.body=JSON.stringify(body);
+      
       const res=await fetch(url,opts);
       clearTimeout(t);
+      
       const raw = await res.text();
       let json;
       if (raw.trim().startsWith('<!DOCTYPE html>') || raw.trim().startsWith('<html')) {
-        throw new Error(`Endpoint (${path}) 404. Pastikan vercel.json sudah redeploy.`);
+        throw new Error(`Endpoint (${path}) 404. Pastikan folder api/pay.js sudah ada.`);
       }
       try { json = JSON.parse(raw); } catch { json = { status: 'error', message: raw.slice(0, 100) }; }
+      
       if(!res.ok){const m=json?.message||json?.error||('HTTP '+res.status);throw new Error(m)}
       return json;
     }catch(e){
       clearTimeout(t);
       if(e.name==='AbortError')throw new Error('Timeout 20 detik');
-      if(/Failed to fetch/i.test(e.message))throw new Error('Gagal koneksi — cek proxy /pay di vercel.json');
+      if(/Failed to fetch/i.test(e.message))throw new Error('Gagal koneksi ke server proxy.');
       throw e;
     }
   },
@@ -571,10 +574,7 @@ const PaymentAPI={
     if(r.status!=='success') throw new Error(r.message||'Gagal create QRIS');
     const data = r.data || r;
     const qrUrl = data.qrCodeUrl || data.qr_url || data.qris_url;
-    if(!qrUrl) {
-      console.error('Respons Fandirr:', r);
-      throw new Error('Provider tidak mengembalikan QR URL.');
-    }
+    if(!qrUrl) throw new Error('Provider tidak mengembalikan QR URL.');
     return {
       id: data.orderId || data.id,
       total: data.amountToPay || data.total || amount,
@@ -612,7 +612,6 @@ async function loadAppSettings(){
     const s=await rpc('get_app_settings',{});
     if(s&&s.markup_percent!==undefined){
       state.markupPercent=Number(s.markup_percent);
-      console.log('[SETTINGS] Markup loaded:', state.markupPercent + '%');
     }
   }catch(e){console.warn('Gagal load settings',e)}
 }
@@ -840,13 +839,13 @@ async function refreshActiveDeposit(){
   }catch(e){console.warn('refresh deposit err:',e)}
 }
 
-/* ═══════════════ AUTO DEPOSIT (FANDIRR FIXED QR) ═══════════════ */
+/* ═══════════════ AUTO DEPOSIT (FANDIRR) ═══════════════ */
 async function createDepositAuto(amount){
   try{
     if(!state.session)throw new Error('Silakan login dulu');
     if(!amount||Number(amount)<CONFIG.DEPOSIT_MIN)throw new Error('Minimal '+rupiah(CONFIG.DEPOSIT_MIN));
     
-    // 1. Minta QRIS ke Fandirr
+    // 1. Minta QRIS ke Fandirr via proxy api/pay.js
     const pay = await PaymentAPI.createQris(amount);
     
     // 2. Catat di database Supabase
@@ -904,7 +903,7 @@ function renderAutoDeposit(dep){
       <!-- GAMBAR QR DENGAN FALLBACK -->
       <img src="${esc(dep.pay_qr)}" alt="QRIS" onclick="window.open('${esc(dep.pay_qr)}', '_blank')" onerror="this.style.display='none'; document.getElementById('qr-fallback').style.display='block'" style="cursor:pointer">
       
-      <div id="qr-fallback" style="display:none; padding:12px; background:#fff3c8; border:2px dashed var(--gold-deep); border-radius:8px; margin-bottom:12px;">
+      <div id="qr-fallback" style="display:none; padding:12px; background:#fff3c8; border:2px dashed var(--gold-deep); border-radius:4px; margin-bottom:12px;">
         <p style="color:var(--gold-deep); font-weight:bold; font-size:13px; margin-bottom:8px;">Gambar QR gagal dimuat di layar ini.</p>
         <a href="${esc(dep.pay_qr)}" target="_blank" class="btn small" style="text-decoration:none;">Buka Gambar QRIS</a>
       </div>
@@ -966,7 +965,6 @@ function startAutoPoll(depId, payId){
     try {
       const s = await PaymentAPI.checkStatus(payId);
       if (s === 'paid') {
-        // Konfirmasi lunas ke database Supabase
         try { await rpc('mark_payment_paid', { p_u: state.session.username, p_h: state.session.hash, p_id: depId }); } catch (e) { console.warn('Gagal update db:', e); }
         state.currentAutoDeposit.status = 'paid';
         renderAutoDeposit(state.currentAutoDeposit);
@@ -979,7 +977,7 @@ function startAutoPoll(depId, payId){
         stopAutoPoll();
       }
     } catch (e) { console.warn('Polling error:', e); }
-  }, 10000); // Poll tiap 10 detik
+  }, 10000); 
 }
 function stopAutoPoll(){if(state.autoPollTimer){clearInterval(state.autoPollTimer);state.autoPollTimer=null}}
 
@@ -1048,7 +1046,7 @@ function nokosResetToServer(server){
   $$('.server-tab').forEach(b=>b.classList.toggle('active',b.dataset.s===server));
   updateBreadcrumb();
   
-  // Jika server 'app', langsung ke step service tanpa pilih negara
+  // FIX: Jika server 'app', langsung ke step service tanpa pilih negara
   if(server === 'app'){
     state.nokos.country = {id:'app', name:'App Premium'};
     nokosShowStep('service');
@@ -1061,8 +1059,8 @@ function nokosResetToServer(server){
 function updateBreadcrumb(){
   const n=state.nokos;$('#nokos-breadcrumb').style.display='flex';$('#bc-server').textContent=n.server;
   const bc=$('#bc-country'),bs=$('#bc-service'),s2=$('#bc-sep2');
-  if(n.country){bc.style.display='inline';bc.textContent='🌍 '+n.country.name;bc.onclick=()=>{n.step='country';n.country=null;n.service=null;updateBreadcrumb();nokosShowStep('country')}}else bc.style.display='none';
-  if(n.service){s2.style.display='inline';bs.style.display='inline';bs.textContent='📱 '+n.service.name;bs.onclick=()=>{n.step='service';n.service=null;updateBreadcrumb();nokosShowStep('service');nokosLoadServices(n.server,n.country.id)}}else{bs.style.display='none';s2.style.display='none'}
+  if(n.country && n.server !== 'app'){bc.style.display='inline';bc.textContent='🌍 '+n.country.name;bc.onclick=()=>{n.step='country';n.country=null;n.service=null;updateBreadcrumb();nokosShowStep('country')}}else bc.style.display='none';
+  if(n.service){s2.style.display='inline';bs.style.display='inline';bs.textContent='📱 '+n.service.name;bs.onclick=()=>{n.step='service';n.service=null;updateBreadcrumb();nokosShowStep('service');nokosLoadServices(n.server,n.country?.id)}}else{bs.style.display='none';s2.style.display='none'}
 }
 function nokosShowStep(step){
   state.nokos.step=step;
@@ -1102,10 +1100,10 @@ function renderServices(arr){
   box.innerHTML='<div class="grid-2">'+list.map(s=>{const p=Math.round((Number(s.price)||0)*mk);return `<div class="pick-card" data-service="${esc(s.id)}" data-name="${esc(s.name)}"><div class="flag">📱</div><div class="info"><div class="name">${esc(s.name)}</div><div class="sub">${s.stock!=null?'Stok '+esc(s.stock)+' · ':''}Mulai ${rupiah(p)}</div></div><div class="arrow">›</div></div>`}).join('')+'</div>';
   $$('[data-service]',box).forEach(el=>el.addEventListener('click',()=>nokosSelectService({id:el.dataset.service,name:el.dataset.name})));
 }
-async function nokosSelectService(service){state.nokos.service=service;updateBreadcrumb();nokosShowStep('product');await nokosLoadProducts(state.nokos.server,service.id,state.nokos.country.id)}
+async function nokosSelectService(service){state.nokos.service=service;updateBreadcrumb();nokosShowStep('product');await nokosLoadProducts(state.nokos.server,service.id,state.nokos.country?.id)}
 async function nokosLoadProducts(server,serviceId,countryId){
   const box=$('#products-list');box.innerHTML='<div class="center muted" style="padding:24px"><div class="spinner"></div> Memuat varian…</div>';
-  $('#product-subtitle').innerHTML=`<strong>${esc(state.nokos.service.name)}</strong> · ${esc(state.nokos.country.name)}`;
+  $('#product-subtitle').innerHTML=`<strong>${esc(state.nokos.service.name)}</strong> · ${esc(state.nokos.country?.name || 'App')}`;
   const key=server+'::'+serviceId+'::'+countryId;
   if(state.nokos.productsCache[key]){renderProducts(state.nokos.productsCache[key]);return}
   try{const arr=await NokosAPI.listProducts(server,serviceId,countryId);state.nokos.productsCache[key]=arr;renderProducts(arr)}
@@ -1124,13 +1122,13 @@ function renderProducts(arr){
 function nokosConfirmBuy(product,price){
   const n=state.nokos,balance=Number(state.session?.balance||0),enough=balance>=price;
   showModal(`<h3 class="mt-0">Konfirmasi Pembelian</h3>
-    <div style="padding:16px;background:var(--paper-light);border:var(--border);border-radius:var(--radius-md);margin-bottom:16px">
+    <div style="padding:16px;background:var(--paper-light);border:var(--border);border-radius:4px;margin-bottom:16px">
       <div style="font-size:11px;color:var(--ink-mute);letter-spacing:1.5px;font-weight:800;text-transform:uppercase;margin-bottom:6px">Detail</div>
-      <div style="font-weight:800;margin-bottom:4px">${esc(n.server)} · ${esc(n.country.name)} · ${esc(n.service.name)}</div>
+      <div style="font-weight:800;margin-bottom:4px">${esc(n.server)} · ${esc(n.country?.name||'')} · ${esc(n.service.name)}</div>
       <div style="font-size:13px;color:var(--ink-mute)">${esc(product.name)}</div>
     </div>
     <div class="total-box"><div class="label">TOTAL</div><div class="amount">${rupiah(price)}</div></div>
-    <div class="flex" style="justify-content:space-between;padding:14px;background:${enough?'var(--paper-light)':'#ffe0d3'};border:var(--border);border-radius:var(--radius-md);margin-bottom:18px;font-weight:700">
+    <div class="flex" style="justify-content:space-between;padding:14px;background:${enough?'var(--paper-light)':'#ffe0d3'};border:var(--border);border-radius:4px;margin-bottom:18px;font-weight:700">
       <span>Saldo kamu</span><strong>${rupiah(balance)}</strong>
     </div>
     ${enough?'':'<p class="muted" style="color:var(--coral-deep)">⚠️ Saldo tidak cukup. Deposit dulu.</p>'}
