@@ -526,8 +526,18 @@ const PaymentAPI={
     try{
       const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Api-Key':CONFIG.PAYMENT_KEY},body:JSON.stringify(body),signal:ctrl.signal});
       clearTimeout(t);
-      const raw=await res.text();let json;try{json=JSON.parse(raw)}catch{json={success:false,message:raw.slice(0,200)}}
-      if(!res.ok){const m=json?.message||json?.error||raw||('HTTP '+res.status);throw new Error(m)}
+      
+      const raw = await res.text();
+      let json;
+      
+      // PERBAIKAN: Deteksi jika respons berupa HTML (404/500)
+      if (raw.trim().startsWith('<!DOCTYPE html>') || raw.trim().startsWith('<html')) {
+        throw new Error(`Endpoint tidak ditemukan (404/500). Periksa PAYMENT_CREATE_PATH di config.js.`);
+      }
+
+      try { json = JSON.parse(raw); } catch { json = { success: false, message: raw.slice(0, 100) }; }
+      
+      if(!res.ok){const m=json?.message||json?.error||('HTTP '+res.status);throw new Error(m)}
       return json;
     }catch(e){
       clearTimeout(t);
@@ -538,7 +548,12 @@ const PaymentAPI={
   },
   async createQris(amount,refId,username){
     const body={amount:Number(amount),ref_id:String(refId),customer_name:username};
-    const paths=['/create','/qris/create','/payment/create','/transaction/create'];
+    
+    // Gunakan path dari config, atau fallback ke daftar path umum
+    const paths = CONFIG.PAYMENT_CREATE_PATH 
+      ? [CONFIG.PAYMENT_CREATE_PATH] 
+      : ['/create', '/qris/create', '/payment/create', '/transaction/create'];
+      
     let lastErr;
     for(const p of paths){
       try{
@@ -548,14 +563,17 @@ const PaymentAPI={
         if(!id){lastErr=new Error('Provider tidak mengembalikan ID');continue}
         const total=Number(d.total??d.amount??d.nominal??amount);
         const qr=d.qr_url??d.qris_url??d.qr_code??d.qr_string??d.qr??d.qr_image??d.payment_url;
-        if(!qr){lastErr=new Error('Provider tidak mengembalikan QR');continue}
+        if(!qr){lastErr=new Error('Provider tidak mengembalikan QR URL');continue}
         return{id:String(id),total,qr_url:qr,expires_at:d.expires_at??d.expired_at??null};
       }catch(e){lastErr=e}
     }
     throw lastErr||new Error('Semua endpoint gateway gagal');
   },
   async checkStatus(txId){
-    const paths=['/status','/qris/status','/payment/status','/transaction/status'];
+    const paths = CONFIG.PAYMENT_STATUS_PATH 
+      ? [CONFIG.PAYMENT_STATUS_PATH] 
+      : ['/status', '/qris/status', '/payment/status', '/transaction/status'];
+
     let lastErr;
     for(const p of paths){
       try{
