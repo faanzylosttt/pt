@@ -22,7 +22,7 @@ const CONFIG = {
   },
 
   // ⚠️ URL Cloudflare Worker (deploy dulu, lihat langkah 3)
-  PAYMENT_PROXY_BASE: "https://zyanhub-pay.andrian000062.workers.dev/",
+  PAYMENT_PROXY_BASE: "https://zyanhub-pay.andrian000062.workers.dev",
 
   // Telegram admin
   TG_BOT_TOKEN: "9156022514:AAEP9TXLIQ-8YHAvcigeKzaUJYgGrFkI4uY",
