@@ -2,139 +2,982 @@
 <html lang="id">
 <head>
 <!--
-  ZyanHUB v4 — Perbaikan alur OTP & QRIS otomatis.
-
-  PERUBAHAN UTAMA:
-  1. NokosAPI.checkOtp: fallback berlapis (GET /orders/{id}, /orders/{id}/otp,
-     /noktel/otp/{id}, plus POST fallback) — mengikuti pola SDK Zakki Store
-     `noktelGetOtp(accountID)`.
-  2. NokosAPI.buy: menyimpan `accountID` (bisa `id`, `invoice_id`, `account_id`,
-     atau `ref`) agar polling OTP memakai ID yang benar.
-  3. Polling OTP: 5 detik, maks 3 menit, mencoba ulang jika respons kosong,
-     langsung menampilkan OTP jika `otp_code` ada di respons pembelian.
-  4. Modal order: status jelas (Menunggu nomor → Nomor aktif → OTP masuk).
-  5. QRIS otomatis: PaymentAPI mencoba beberapa path `/create` dan `/status`,
-     serta menormalkan berbagai field (`qr_url`, `qr_string`, `qris_url`).
-     Polling 8 detik hingga 15 menit. Jika `mark_payment_paid` tidak tersedia,
-     tampilkan instruksi ke user agar tidak stuck.
+  ZyanHUB v6 — Modern Origami Edition
+  ═══════════════════════════════════════════════════════════════════
+  DESAIN: Paper craft / origami magazine
+  - Grid paper background (subtle)
+  - Layered paper cards dengan fold corner + crease line
+  - Gold gradient accents
+  - Playfair Display + Inter typography
+  - Smooth hover physics (lift + shadow grow)
+  - Page fade transitions
+  ═══════════════════════════════════════════════════════════════════
+  FUNGSI (tidak berubah dari v5):
+  - Auth via RPC Supabase
+  - Deposit manual (QRIS statis) & otomatis (gateway)
+  - Nokos wizard 3-step: Server → Negara → Layanan → Varian
+  - Auto-refund order gagal
+  - Admin panel + Test API + Telegram commands
+  ═══════════════════════════════════════════════════════════════════
 -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ZyanHUB — Nokos & Aplikasi Premium</title>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#f5efe0">
+<title>ZyanHUB — Nokos OTP & Aplikasi Premium</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--cream:#f4ecd8;--paper:#fffdf6;--paper-2:#faf3dc;--ink:#1a1a1a;--yellow:#ffc83d;--yellow-light:#ffd966;--yellow-deep:#b8860b;--yellow-dark:#e0a500;--orange:#ff7a45;--red:#e63946;--green:#8ac926;--shadow-1:4px 4px 0 var(--ink);--shadow-2:6px 6px 0 var(--ink);--bd:2px solid var(--ink)}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* ═══════════════════════════════════════════════════════════
+   TOKENS — Modern Origami
+   ═══════════════════════════════════════════════════════════ */
+:root{
+  --paper:#f5efe0;
+  --paper-light:#faf7ed;
+  --paper-white:#fffdf8;
+  --paper-deep:#e8dfc8;
+  --ink:#141414;
+  --ink-soft:#2a2a2a;
+  --ink-mute:#6a6a6a;
+  --gold:#e8b923;
+  --gold-light:#f7d86a;
+  --gold-mid:#d9a015;
+  --gold-deep:#8a6508;
+  --coral:#ff6b5b;
+  --coral-deep:#c74a3c;
+  --mint:#5ed4b3;
+  --mint-deep:#3ba888;
+  --blue:#3b7dd8;
+  --blue-deep:#235ba6;
+  --shadow-xs:1px 1px 0 var(--ink);
+  --shadow-sm:2px 2px 0 var(--ink);
+  --shadow-md:4px 4px 0 var(--ink);
+  --shadow-lg:6px 6px 0 var(--ink);
+  --shadow-xl:8px 8px 0 var(--ink);
+  --border:2px solid var(--ink);
+  --radius-sm:8px;
+  --radius-md:12px;
+  --radius-lg:16px;
+  --ease:cubic-bezier(.2,.7,.3,1);
+  --ease-bounce:cubic-bezier(.34,1.56,.64,1);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RESET & BASE
+   ═══════════════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:var(--ink);font-size:15px;line-height:1.55;min-height:100vh;background-color:var(--cream);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"),repeating-linear-gradient(0deg,transparent 0 21px,rgba(26,26,26,.035) 21px 22px);background-attachment:fixed}
-h1,h2,h3,h4{font-family:'Playfair Display',Georgia,serif;margin:0 0 10px;line-height:1.15}
-h2{font-size:22px}h3{font-size:18px}p{margin:0 0 10px}button{font:inherit;cursor:pointer;color:var(--ink)}
-input,select,textarea{font:inherit;width:100%;padding:11px 14px;border:var(--bd);border-radius:10px;background:var(--paper);color:var(--ink);min-height:44px}
-input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 3px var(--yellow)}
-label{display:block;font-weight:700;font-size:13px;margin-bottom:12px}label input,label select,label textarea{margin-top:5px}
-.masthead{position:relative;text-align:center;padding:22px 14px 16px;background:var(--paper);border-bottom:5px double var(--ink)}
-.masthead h1{font-size:clamp(34px,8.5vw,58px);letter-spacing:3px;font-weight:900;text-shadow:2px 2px 0 rgba(255,200,61,.55)}
-.masthead .meta{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;font-size:11px;text-transform:uppercase;letter-spacing:2px;font-weight:700;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:6px 0;margin-top:8px}
-.masthead .tagline{margin-top:8px;font-style:italic;font-size:12px;opacity:.85}
-.topbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--paper);border-bottom:var(--bd)}
-.topbar-user{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1}
-.balance-card,.uid-card{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border:var(--bd);border-radius:999px;font-weight:800;min-height:44px;box-shadow:3px 3px 0 var(--ink)}
-.balance-card{background:var(--yellow)}.uid-card{background:var(--paper);font-family:ui-monospace,monospace;font-size:13px;cursor:pointer}
-.nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;background:var(--paper);border-bottom:var(--bd);position:sticky;top:0;z-index:20}
-.nav button{padding:9px 16px;min-height:44px;border:var(--bd);border-radius:999px;background:var(--paper);font-weight:700;font-size:13px}
-.nav button.active{background:var(--yellow);box-shadow:2px 2px 0 var(--ink)}
-.main{max-width:1100px;margin:0 auto;padding:20px 12px 90px}
-.page{display:none}.page.active{display:block}
-.card{position:relative;background:var(--paper);border:var(--bd);border-radius:14px;padding:20px 22px;margin-bottom:18px;box-shadow:var(--shadow-1);overflow:hidden}
-.card::before{content:"";position:absolute;top:0;right:0;width:30px;height:30px;background:linear-gradient(225deg,var(--yellow-light) 45%,var(--yellow-dark) 46%,var(--yellow-deep));clip-path:polygon(0 0,100% 0,100% 100%)}
-.ribbon-wrap{display:inline-block;margin-bottom:14px}
-.ribbon{display:inline-block;padding:8px 30px 8px 16px;background:var(--yellow);border:2px solid var(--ink);border-right:none;font-weight:800;font-family:'Playfair Display',Georgia,serif;font-size:19px;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 50%,100% 100%,0 100%)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:11px 22px;border:var(--bd);border-radius:999px;background:var(--yellow);color:var(--ink);font-weight:800;font-size:15px;box-shadow:3px 3px 0 var(--ink);transition:.15s;text-decoration:none;cursor:pointer}
-.btn:hover:not(:disabled){background:var(--orange);transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
-.btn:disabled{opacity:.55;cursor:not-allowed;background:#e8e0c8;box-shadow:none}
-.btn.secondary{background:var(--paper)}.btn.danger{background:var(--red);color:#fff}.btn.success{background:var(--green);color:#fff}
-.btn.small{min-height:38px;padding:6px 16px;font-size:13px}.btn.block{display:flex;width:100%}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
-.chip{padding:9px 18px;min-height:42px;border:var(--bd);border-radius:999px;font-weight:800;font-size:13px;background:var(--paper);box-shadow:2px 2px 0 var(--ink)}
-.chip:nth-child(6n+1){background:#fff0b8}.chip:nth-child(6n+2){background:#ffe3d1}.chip:nth-child(6n+3){background:#d1f4ef}.chip:nth-child(6n+4){background:#ffe0e3}.chip:nth-child(6n+5){background:#d9e6ff}.chip:nth-child(6n+6){background:#e2f4c9}
-.chip.active{background:var(--yellow)!important;transform:translate(-1px,-1px)}
-.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;border:2px solid var(--ink);text-transform:uppercase}
-.badge.pending{background:#ffe066}.badge.checking{background:#cfe2ff}.badge.success,.badge.approved,.badge.done{background:#c7f0c7}.badge.rejected,.badge.failed{background:#ffc9ce}.badge.expired,.badge.cancelled{background:#d6d6d6}
-.headline-box{border-top:4px solid var(--ink);border-bottom:1px solid var(--ink);padding:14px 0;margin-bottom:20px}
-.headline-box .kicker{font-size:11px;text-transform:uppercase;letter-spacing:3px;color:var(--red);font-weight:900}
-.headline-box .headline{font-family:'Playfair Display',Georgia,serif;font-size:clamp(22px,5.5vw,34px);font-weight:900;line-height:1.12;margin:6px 0 8px}
-.ad-box{border:2px dashed var(--ink);padding:16px;text-align:center;font-style:italic;background:#fffaf0;border-radius:8px}
-.total-box{border:4px double var(--ink);padding:16px;text-align:center;background:var(--paper);margin:16px 0}
-.total-box .label{font-size:11px;text-transform:uppercase;letter-spacing:2.5px;font-weight:800}
-.total-box .amount{font-family:'Playfair Display',Georgia,serif;font-size:clamp(28px,9vw,50px);font-weight:900;margin:6px 0;word-break:break-all}
-.qris-wrap{text-align:center;padding:14px;background:#fff;border:var(--bd);border-radius:10px;margin:12px 0}
-.qris-wrap img{max-width:100%;height:auto;display:block;margin:0 auto}
-.row-item{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px dashed rgba(26,26,26,.25);font-size:14px}
-.row-item:last-child{border-bottom:none}.row-item .meta{font-size:12px;opacity:.75;margin-top:3px}.row-item .right{text-align:right;white-space:nowrap;font-weight:800}
-.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.subtabs button{padding:9px 16px;min-height:40px;border:var(--bd);border-radius:999px;background:var(--paper);font-weight:700;font-size:13px}
-.subtabs button.active{background:var(--yellow);box-shadow:2px 2px 0 var(--ink)}
-#toast-container{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none;width:90%;max-width:440px}
-.toast{background:var(--ink);color:var(--paper);padding:13px 20px;border-radius:14px;font-weight:700;box-shadow:0 8px 20px rgba(0,0,0,.35);pointer-events:auto;text-align:center;font-size:14px;border:2px solid var(--ink)}
-.toast.success{background:#2a7a2a}.toast.error{background:#a02525}
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px}
-.modal-content{background:var(--paper);border:var(--bd);border-radius:16px;max-width:520px;width:100%;max-height:90vh;overflow-y:auto;padding:22px;box-shadow:6px 6px 0 var(--ink)}
-.server-tabs{display:flex;flex-wrap:wrap;gap:6px}
-.server-tab{padding:8px 14px;min-height:40px;border:var(--bd);border-radius:999px;background:var(--paper);font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px}
-.server-tab.active{background:var(--yellow);box-shadow:2px 2px 0 var(--ink)}
-.wizard-step{display:none}.wizard-step.active{display:block}
-.breadcrumb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:var(--paper-2);border:var(--bd);border-radius:10px;margin-bottom:14px;font-size:13px}
-.breadcrumb a{font-weight:800;color:var(--yellow-deep);cursor:pointer;text-decoration:underline}
-.grid-2{display:grid;grid-template-columns:1fr;gap:10px}
+body{
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  font-size:15px;
+  line-height:1.55;
+  color:var(--ink);
+  min-height:100vh;
+  background-color:var(--paper);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.08 0 0 0 0 0.08 0 0 0 0.045 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(0deg,transparent 0 23px,rgba(20,20,20,.045) 23px 24px),
+    repeating-linear-gradient(90deg,transparent 0 23px,rgba(20,20,20,.045) 23px 24px);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+h1,h2,h3,h4{font-family:'Playfair Display',Georgia,serif;margin:0 0 12px;line-height:1.2;font-weight:900;letter-spacing:-.02em}
+h1{font-size:clamp(28px,6vw,44px)}
+h2{font-size:24px}
+h3{font-size:19px;letter-spacing:-.015em}
+h4{font-size:16px;font-weight:700}
+p{margin:0 0 12px}
+a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+button{font-family:inherit;cursor:pointer;color:var(--ink);border:none;background:none;padding:0}
+input,select,textarea{
+  font-family:inherit;
+  font-size:15px;
+  width:100%;
+  padding:12px 16px;
+  border:var(--border);
+  border-radius:var(--radius-md);
+  background:var(--paper-white);
+  color:var(--ink);
+  min-height:48px;
+  transition:box-shadow .2s var(--ease),transform .1s;
+}
+input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 4px var(--gold-light),var(--shadow-sm);transform:translate(-1px,-1px)}
+input::placeholder{color:var(--ink-mute)}
+label{display:block;font-weight:600;font-size:13px;margin-bottom:14px;color:var(--ink);letter-spacing:.01em}
+label input,label select,label textarea{margin-top:6px}
+
+/* ═══════════════════════════════════════════════════════════
+   MASTHEAD — Koran origami
+   ═══════════════════════════════════════════════════════════ */
+.masthead{
+  position:relative;
+  text-align:center;
+  padding:28px 20px 22px;
+  background:linear-gradient(180deg,var(--paper-white) 0%,var(--paper-light) 100%);
+  border-bottom:var(--border);
+  overflow:hidden;
+}
+.masthead::before{
+  content:"";
+  position:absolute;
+  top:0;left:0;right:0;
+  height:4px;
+  background:repeating-linear-gradient(90deg,var(--ink) 0 8px,transparent 8px 16px);
+  opacity:.9;
+}
+.masthead::after{
+  content:"";
+  position:absolute;
+  bottom:0;left:0;right:0;
+  height:2px;
+  background:var(--ink);
+}
+.masthead-inner{position:relative;max-width:1100px;margin:0 auto}
+.masthead .crane{
+  position:absolute;
+  top:-8px;right:0;
+  width:56px;height:56px;
+  animation:craneFloat 5s ease-in-out infinite;
+  filter:drop-shadow(2px 3px 0 rgba(20,20,20,.15));
+}
+@keyframes craneFloat{
+  0%,100%{transform:translate(0,0) rotate(-3deg)}
+  50%{transform:translate(2px,-6px) rotate(4deg)}
+}
+.masthead h1{
+  font-family:'Playfair Display',serif;
+  font-weight:900;
+  font-size:clamp(38px,9vw,68px);
+  letter-spacing:.04em;
+  margin:0 0 4px;
+  background:linear-gradient(180deg,var(--ink) 0%,var(--ink-soft) 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  text-shadow:3px 3px 0 rgba(232,185,35,.35);
+}
+.masthead .tagline{
+  font-family:'Playfair Display',serif;
+  font-style:italic;
+  font-size:14px;
+  color:var(--ink-mute);
+  margin:0 0 10px;
+}
+.masthead .meta{
+  display:inline-flex;
+  gap:0;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  border-top:1px solid var(--ink);
+  border-bottom:1px solid var(--ink);
+  padding:6px 0;
+  margin-top:8px;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  color:var(--ink-soft);
+}
+.masthead .meta span{padding:0 14px}
+.masthead .meta span+span{border-left:1px solid var(--ink)}
+
+/* ═══════════════════════════════════════════════════════════
+   TOPBAR — Floating pills
+   ═══════════════════════════════════════════════════════════ */
+.topbar{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  align-items:center;
+  justify-content:space-between;
+  padding:12px 16px;
+  background:var(--paper-light);
+  border-bottom:var(--border);
+  position:relative;
+  z-index:25;
+}
+.topbar::after{
+  content:"";
+  position:absolute;
+  bottom:-3px;left:0;right:0;
+  height:3px;
+  background:repeating-linear-gradient(90deg,var(--ink) 0 6px,transparent 6px 12px);
+}
+.topbar-user{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1;min-width:0}
+.balance-card{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 18px;
+  border:var(--border);
+  border-radius:999px;
+  background:linear-gradient(135deg,var(--gold-light) 0%,var(--gold) 100%);
+  font-weight:800;
+  font-size:14px;
+  min-height:44px;
+  box-shadow:var(--shadow-sm);
+  transition:all .2s var(--ease);
+}
+.balance-card:hover{transform:translate(-1px,-1px);box-shadow:var(--shadow-md)}
+.balance-card::before{content:"🪙";font-size:15px}
+.uid-card{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:8px 14px;
+  border:var(--border);
+  border-radius:999px;
+  background:var(--paper-white);
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;
+  font-weight:700;
+  min-height:44px;
+  box-shadow:var(--shadow-sm);
+  cursor:pointer;
+  transition:all .2s var(--ease);
+}
+.uid-card:hover{transform:translate(-1px,-1px);box-shadow:var(--shadow-md);background:var(--gold-light)}
+.uid-card::before{content:"🆔";font-size:13px}
+.uid-card::after{content:"📋";font-size:12px;opacity:.6}
+.logout-btn{
+  padding:8px 16px;
+  min-height:44px;
+  border:var(--border);
+  border-radius:999px;
+  background:var(--paper-white);
+  font-weight:700;
+  font-size:13px;
+  box-shadow:var(--shadow-sm);
+  transition:all .2s var(--ease);
+}
+.logout-btn:hover{background:var(--coral);color:#fff;transform:translate(-1px,-1px);box-shadow:var(--shadow-md)}
+.topbar-guest .btn{font-size:13px;padding:9px 18px;min-height:42px}
+
+/* ═══════════════════════════════════════════════════════════
+   NAV — Pill tabs
+   ═══════════════════════════════════════════════════════════ */
+.nav{
+  display:flex;
+  gap:6px;
+  padding:10px 16px;
+  background:var(--paper-light);
+  border-bottom:var(--border);
+  position:sticky;
+  top:0;
+  z-index:20;
+  overflow-x:auto;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+}
+.nav::-webkit-scrollbar{display:none}
+.nav button{
+  padding:9px 16px;
+  min-height:42px;
+  border:var(--border);
+  border-radius:999px;
+  background:var(--paper-white);
+  font-weight:700;
+  font-size:13px;
+  white-space:nowrap;
+  box-shadow:var(--shadow-sm);
+  transition:all .2s var(--ease);
+}
+.nav button:hover{background:var(--paper-light);transform:translate(-1px,-1px);box-shadow:var(--shadow-md)}
+.nav button.active{
+  background:linear-gradient(135deg,var(--gold-light) 0%,var(--gold) 100%);
+  transform:translate(-1px,-1px);
+  box-shadow:var(--shadow-md);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   LAYOUT
+   ═══════════════════════════════════════════════════════════ */
+.main{max-width:1100px;margin:0 auto;padding:24px 16px 120px}
+.page{display:none}
+.page.active{display:block;animation:pageIn .35s var(--ease)}
+@keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ═══════════════════════════════════════════════════════════
+   CARD — Layered origami
+   ═══════════════════════════════════════════════════════════ */
+.card{
+  position:relative;
+  background:var(--paper-white);
+  border:var(--border);
+  border-radius:var(--radius-lg);
+  padding:24px 26px;
+  margin-bottom:20px;
+  box-shadow:var(--shadow-md);
+  transition:all .25s var(--ease);
+  overflow:hidden;
+}
+/* Fold fill (bottom half of triangle, light gold) */
+.card::before{
+  content:"";
+  position:absolute;
+  top:0;right:0;
+  width:40px;height:40px;
+  background:linear-gradient(135deg,var(--gold-light) 0%,var(--gold-light) 48%,var(--gold-mid) 50%,var(--gold-deep) 100%);
+  clip-path:polygon(0 0,100% 0,100% 100%);
+  pointer-events:none;
+  z-index:1;
+}
+/* Crease line (diagonal dark line at fold) */
+.card::after{
+  content:"";
+  position:absolute;
+  top:0;right:0;
+  width:40px;height:40px;
+  background:linear-gradient(225deg,transparent 47%,var(--ink) 48%,var(--ink) 52%,transparent 53%);
+  pointer-events:none;
+  z-index:2;
+}
+.card:hover{
+  transform:translate(-2px,-2px);
+  box-shadow:var(--shadow-lg);
+}
+.card.flat::before,.card.flat::after{display:none}
+.card.no-hover:hover{transform:none;box-shadow:var(--shadow-md)}
+
+/* ═══════════════════════════════════════════════════════════
+   RIBBON — Section header
+   ═══════════════════════════════════════════════════════════ */
+.ribbon{
+  display:inline-block;
+  margin-bottom:18px;
+  padding:9px 34px 9px 20px;
+  background:linear-gradient(135deg,var(--gold-light) 0%,var(--gold) 100%);
+  border:var(--border);
+  border-right:none;
+  font-family:'Playfair Display',serif;
+  font-size:19px;
+  font-weight:900;
+  color:var(--ink);
+  clip-path:polygon(0 0,100% 0,calc(100% - 14px) 50%,100% 100%,0 100%);
+  box-shadow:var(--shadow-sm);
+  letter-spacing:-.01em;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   BUTTONS
+   ═══════════════════════════════════════════════════════════ */
+.btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:48px;
+  padding:12px 26px;
+  border:var(--border);
+  border-radius:999px;
+  background:linear-gradient(135deg,var(--gold-light) 0%,var(--gold) 100%);
+  color:var(--ink);
+  font-weight:800;
+  font-size:15px;
+  letter-spacing:.01em;
+  box-shadow:var(--shadow-md);
+  transition:all .2s var(--ease);
+  text-decoration:none;
+  cursor:pointer;
+  position:relative;
+  overflow:hidden;
+}
+.btn::after{
+  content:"";
+  position:absolute;
+  top:0;left:-100%;
+  width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);
+  transition:left .6s;
+}
+.btn:hover:not(:disabled){
+  background:linear-gradient(135deg,var(--coral) 0%,var(--coral-deep) 100%);
+  color:#fff;
+  transform:translate(-2px,-2px);
+  box-shadow:var(--shadow-lg);
+}
+.btn:hover:not(:disabled)::after{left:100%}
+.btn:active:not(:disabled){transform:translate(2px,2px);box-shadow:var(--shadow-xs)}
+.btn:disabled{opacity:.5;cursor:not-allowed;background:var(--paper-deep);box-shadow:var(--shadow-sm)}
+.btn.secondary{background:var(--paper-white)}
+.btn.secondary:hover:not(:disabled){background:var(--gold-light);color:var(--ink)}
+.btn.danger{background:linear-gradient(135deg,var(--coral) 0%,var(--coral-deep) 100%);color:#fff}
+.btn.danger:hover:not(:disabled){background:linear-gradient(135deg,var(--coral-deep) 0%,#a03528 100%)}
+.btn.success{background:linear-gradient(135deg,var(--mint) 0%,var(--mint-deep) 100%);color:#fff}
+.btn.success:hover:not(:disabled){background:linear-gradient(135deg,var(--mint-deep) 0%,#2b8a6a 100%)}
+.btn.small{min-height:38px;padding:8px 16px;font-size:13px;box-shadow:var(--shadow-sm)}
+.btn.small:hover:not(:disabled){box-shadow:var(--shadow-md)}
+.btn.block{display:flex;width:100%}
+
+/* ═══════════════════════════════════════════════════════════
+   CHIPS — Colored presets
+   ═══════════════════════════════════════════════════════════ */
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px}
+.chip{
+  padding:10px 20px;
+  min-height:44px;
+  border:var(--border);
+  border-radius:999px;
+  font-weight:800;
+  font-size:14px;
+  background:var(--paper-white);
+  box-shadow:var(--shadow-sm);
+  transition:all .15s var(--ease);
+  position:relative;
+}
+.chip:nth-child(6n+1){background:#fff3c8}
+.chip:nth-child(6n+2){background:#ffe0d3}
+.chip:nth-child(6n+3){background:#d1f0e8}
+.chip:nth-child(6n+4){background:#ffd9dd}
+.chip:nth-child(6n+5){background:#d6e5ff}
+.chip:nth-child(6n+6){background:#dff3c4}
+.chip:hover{transform:translate(-1px,-1px);box-shadow:var(--shadow-md)}
+.chip.active{
+  background:linear-gradient(135deg,var(--gold-light) 0%,var(--gold) 100%)!important;
+  transform:translate(-2px,-2px);
+  box-shadow:var(--shadow-md);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   BADGES
+   ═══════════════════════════════════════════════════════════ */
+.badge{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:800;
+  border:var(--border);
+  text-transform:uppercase;
+  letter-spacing:.05em;
+}
+.badge.pending{background:#fff3c8}
+.badge.checking{background:#d6e5ff}
+.badge.success,.badge.approved,.badge.done{background:#d1f0e8}
+.badge.rejected,.badge.failed{background:#ffd9dd}
+.badge.expired,.badge.cancelled{background:#e0e0e0}
+
+/* ═══════════════════════════════════════════════════════════
+   NEWSPAPER BITS
+   ═══════════════════════════════════════════════════════════ */
+.headline-box{
+  border-top:4px double var(--ink);
+  border-bottom:4px double var(--ink);
+  padding:18px 0;
+  margin-bottom:24px;
+}
+.headline-box .kicker{
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:3px;
+  color:var(--coral-deep);
+  font-weight:900;
+  margin-bottom:6px;
+}
+.headline-box .headline{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(24px,6vw,38px);
+  font-weight:900;
+  line-height:1.1;
+  margin:0 0 8px;
+  letter-spacing:-.02em;
+}
+.ad-box{
+  border:2px dashed var(--ink);
+  padding:18px;
+  text-align:center;
+  font-style:italic;
+  background:var(--paper-light);
+  border-radius:var(--radius-md);
+  font-size:14px;
+  color:var(--ink-soft);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TOTAL BOX — Koran headline
+   ═══════════════════════════════════════════════════════════ */
+.total-box{
+  border:4px double var(--ink);
+  padding:20px;
+  text-align:center;
+  background:var(--paper-white);
+  margin:18px 0;
+  border-radius:var(--radius-md);
+}
+.total-box .label{
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:3px;
+  font-weight:900;
+  color:var(--ink-mute);
+  margin-bottom:6px;
+}
+.total-box .amount{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(30px,9vw,52px);
+  font-weight:900;
+  margin:0;
+  line-height:1;
+  color:var(--ink);
+  letter-spacing:-.02em;
+  word-break:break-all;
+}
+.total-box .detail{
+  font-size:12px;
+  color:var(--ink-mute);
+  margin-top:8px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   QRIS
+   ═══════════════════════════════════════════════════════════ */
+.qris-wrap{
+  text-align:center;
+  padding:16px;
+  background:var(--paper-white);
+  border:var(--border);
+  border-radius:var(--radius-md);
+  margin:16px 0;
+  box-shadow:var(--shadow-sm);
+}
+.qris-wrap img{max-width:100%;height:auto;display:block;margin:0 auto;border-radius:var(--radius-sm)}
+
+/* ═══════════════════════════════════════════════════════════
+   ROWS (riwayat)
+   ═══════════════════════════════════════════════════════════ */
+.row-item{
+  display:flex;
+  justify-content:space-between;
+  gap:14px;
+  padding:16px 0;
+  border-bottom:1px dashed rgba(20,20,20,.2);
+  font-size:14px;
+}
+.row-item:last-child{border-bottom:none}
+.row-item .meta{font-size:12px;color:var(--ink-mute);margin-top:4px}
+.row-item .right{text-align:right;white-space:nowrap;font-weight:800;font-size:15px}
+
+/* ═══════════════════════════════════════════════════════════
+   SUB TABS
+   ═══════════════════════════════════════════════════════════ */
+.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.subtabs button{
+  padding:10px 18px;
+  min-height:42px;
+  border:var(--border);
+  border-radius:999px;
+  background:var(--paper-white);
+  font-weight:700;
+  font-size:13px;
+  box-shadow:var(--shadow-sm);
+  transition:all .15s var(--ease);
+}
+.subtabs button:hover{transform:translate(-1px,-1px);box-shadow:var(--shadow-md)}
+.subtabs button.active{
+  background:linear-gradient(135deg,var(--gold-light),var(--gold));
+  transform:translate(-1px,-1px);
+  box-shadow:var(--shadow-md);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TOAST
+   ═══════════════════════════════════════════════════════════ */
+#toast-container{
+  position:fixed;
+  bottom:24px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:9999;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  pointer-events:none;
+  width:90%;
+  max-width:440px;
+}
+.toast{
+  background:var(--ink);
+  color:var(--paper-white);
+  padding:14px 22px;
+  border-radius:var(--radius-md);
+  font-weight:700;
+  font-size:14px;
+  box-shadow:0 10px 25px rgba(0,0,0,.35);
+  pointer-events:auto;
+  text-align:center;
+  animation:toastIn .3s var(--ease-bounce);
+  border:var(--border);
+}
+.toast.success{background:var(--mint-deep)}
+.toast.error{background:var(--coral-deep)}
+@keyframes toastIn{from{opacity:0;transform:translateY(20px) scale(.95)}to{opacity:1;transform:none}}
+
+/* ═══════════════════════════════════════════════════════════
+   MODAL
+   ═══════════════════════════════════════════════════════════ */
+.modal-overlay{
+  position:fixed;
+  inset:0;
+  background:rgba(20,20,20,.6);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+  z-index:9998;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+  animation:modalFade .2s var(--ease);
+}
+@keyframes modalFade{from{opacity:0}to{opacity:1}}
+.modal-content{
+  background:var(--paper-white);
+  border:var(--border);
+  border-radius:var(--radius-lg);
+  max-width:520px;
+  width:100%;
+  max-height:90vh;
+  overflow-y:auto;
+  padding:26px;
+  box-shadow:var(--shadow-xl);
+  animation:modalIn .3s var(--ease-bounce);
+  position:relative;
+}
+@keyframes modalIn{from{opacity:0;transform:translateY(20px) scale(.97)}to{opacity:1;transform:none}}
+
+/* ═══════════════════════════════════════════════════════════
+   SERVER TABS
+   ═══════════════════════════════════════════════════════════ */
+.server-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.server-tab{
+  padding:10px 18px;
+  min-height:44px;
+  border:var(--border);
+  border-radius:999px;
+  background:var(--paper-white);
+  font-weight:800;
+  font-size:14px;
+  box-shadow:var(--shadow-sm);
+  transition:all .15s var(--ease);
+  letter-spacing:.03em;
+}
+.server-tab:hover{transform:translate(-1px,-1px);box-shadow:var(--shadow-md)}
+.server-tab.active{
+  background:linear-gradient(135deg,var(--gold-light),var(--gold));
+  transform:translate(-1px,-1px);
+  box-shadow:var(--shadow-md);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   WIZARD — Progress + Steps
+   ═══════════════════════════════════════════════════════════ */
+.wizard-progress{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:20px;
+}
+.wizard-progress .step-dot{
+  flex:1;
+  height:6px;
+  background:var(--paper-deep);
+  border:1px solid var(--ink);
+  border-radius:999px;
+  transition:background .3s var(--ease);
+}
+.wizard-progress .step-dot.active{background:linear-gradient(90deg,var(--gold-light),var(--gold))}
+.wizard-progress .step-dot.done{background:var(--mint)}
+
+.wizard-step{display:none}
+.wizard-step.active{display:block;animation:stepIn .3s var(--ease)}
+@keyframes stepIn{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+
+.breadcrumb{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  align-items:center;
+  padding:12px 16px;
+  background:var(--paper-light);
+  border:var(--border);
+  border-radius:var(--radius-md);
+  margin-bottom:16px;
+  font-size:13px;
+  box-shadow:var(--shadow-xs);
+}
+.breadcrumb a{
+  font-weight:800;
+  color:var(--gold-deep);
+  cursor:pointer;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PICK CARD (country, service)
+   ═══════════════════════════════════════════════════════════ */
+.grid-2{display:grid;grid-template-columns:1fr;gap:12px}
 @media(min-width:560px){.grid-2{grid-template-columns:1fr 1fr}}
 @media(min-width:900px){.grid-2{grid-template-columns:1fr 1fr 1fr}}
-.pick-card{display:flex;align-items:center;gap:12px;padding:12px 14px;border:var(--bd);border-radius:12px;background:var(--paper);cursor:pointer}
-.pick-card:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
-.pick-card .flag{font-size:24px;font-weight:800;color:var(--yellow-deep);min-width:32px;text-align:center}
-.pick-card .info{flex:1;min-width:0}.pick-card .name{font-weight:800;font-size:15px}.pick-card .sub{font-size:12px;opacity:.75;margin-top:2px}
-.variant-card{display:flex;justify-content:space-between;align-items:center;padding:14px;border:var(--bd);border-radius:12px;background:var(--paper);cursor:pointer;gap:12px;margin-bottom:10px}
-.variant-card:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
-.variant-card .info{flex:1;min-width:0}.variant-card .name{font-weight:800;font-size:14px}.variant-card .meta{font-size:12px;opacity:.75;margin-top:3px}
-.variant-card .price{font-family:'Playfair Display',Georgia,serif;font-weight:900;font-size:20px;white-space:nowrap}
-.spinner{display:inline-block;width:18px;height:18px;border:3px solid rgba(26,26,26,.15);border-top-color:var(--ink);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:8px}
-.spinner.lg{width:28px;height:28px;border-width:4px}
+.pick-card{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:14px 16px;
+  border:var(--border);
+  border-radius:var(--radius-md);
+  background:var(--paper-white);
+  cursor:pointer;
+  transition:all .2s var(--ease);
+  box-shadow:var(--shadow-sm);
+}
+.pick-card:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow-md)}
+.pick-card .flag{
+  font-size:26px;
+  font-weight:800;
+  color:var(--gold-deep);
+  min-width:38px;
+  text-align:center;
+  line-height:1;
+}
+.pick-card .info{flex:1;min-width:0}
+.pick-card .name{font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick-card .sub{font-size:12px;color:var(--ink-mute);margin-top:3px}
+.pick-card .arrow{color:var(--gold-deep);font-weight:900;font-size:18px}
+
+/* ═══════════════════════════════════════════════════════════
+   VARIANT CARD
+   ═══════════════════════════════════════════════════════════ */
+.variant-card{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:16px;
+  border:var(--border);
+  border-radius:var(--radius-md);
+  background:var(--paper-white);
+  cursor:pointer;
+  gap:14px;
+  margin-bottom:12px;
+  transition:all .2s var(--ease);
+  box-shadow:var(--shadow-sm);
+}
+.variant-card:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow-md)}
+.variant-card .info{flex:1;min-width:0}
+.variant-card .name{font-weight:800;font-size:14px}
+.variant-card .meta{font-size:12px;color:var(--ink-mute);margin-top:4px}
+.variant-card .price{
+  font-family:'Playfair Display',serif;
+  font-weight:900;
+  font-size:22px;
+  color:var(--ink);
+  white-space:nowrap;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SPINNER
+   ═══════════════════════════════════════════════════════════ */
+.spinner{
+  display:inline-block;
+  width:18px;height:18px;
+  border:3px solid rgba(20,20,20,.15);
+  border-top-color:var(--ink);
+  border-radius:50%;
+  animation:spin .8s linear infinite;
+  vertical-align:middle;
+  margin-right:8px;
+}
+.spinner.lg{width:32px;height:32px;border-width:4px}
 @keyframes spin{to{transform:rotate(360deg)}}
-.balance-banner{padding:12px 16px;background:var(--yellow);border:var(--bd);border-radius:10px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-weight:800;gap:8px;flex-wrap:wrap}
-.empty-state{text-align:center;padding:30px 20px}.empty-state .icon{font-size:48px;opacity:.4}
-.empty-state .title{font-weight:800;margin:8px 0 4px;font-family:'Playfair Display',Georgia,serif;font-size:18px}
-.empty-state .desc{font-size:13px;opacity:.7;word-break:break-word}
-.order-number{font-family:ui-monospace,monospace;font-size:22px;font-weight:800;word-break:break-all;background:var(--paper-2);padding:12px;border-radius:8px;border:2px dashed var(--ink);margin:8px 0;text-align:center}
-.order-otp{font-family:ui-monospace,monospace;font-size:28px;font-weight:900;letter-spacing:4px;text-align:center;padding:16px;background:var(--paper-2);border-radius:10px;border:3px solid var(--yellow);margin:8px 0;min-height:60px;display:flex;align-items:center;justify-content:center}
-.order-otp.waiting{font-size:13px;letter-spacing:1px;color:#888;font-weight:600}
-.order-otp.success{border-color:var(--green);background:#f0fff0}
-.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
-.stat-cell{border:var(--bd);border-radius:10px;padding:12px;background:var(--paper)}
-.stat-cell .lbl{font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.75;font-weight:700}
-.stat-cell .val{font-family:'Playfair Display',Georgia,serif;font-size:22px;font-weight:900;margin-top:4px}
-.muted{opacity:.7;font-size:13px}.mt-0{margin-top:0}.mb-0{margin-bottom:0}
-.flex{display:flex}.gap-2{gap:8px}.wrap{flex-wrap:wrap}.center{text-align:center}
-.mono{font-family:ui-monospace,monospace}
-pre.debug{background:#1a1a1a;color:#f4ecd8;padding:12px;border-radius:8px;font-size:11px;overflow-x:auto;max-height:300px;white-space:pre-wrap;word-break:break-all}
-@media(max-width:520px){.masthead h1{font-size:40px}.main{padding:14px 10px 90px}.card{padding:16px}.topbar-user{width:100%}}
+
+/* ═══════════════════════════════════════════════════════════
+   BALANCE BANNER
+   ═══════════════════════════════════════════════════════════ */
+.balance-banner{
+  padding:14px 18px;
+  background:linear-gradient(135deg,var(--gold-light),var(--gold));
+  border:var(--border);
+  border-radius:var(--radius-md);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:16px;
+  font-weight:800;
+  gap:10px;
+  flex-wrap:wrap;
+  box-shadow:var(--shadow-sm);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   EMPTY STATE
+   ═══════════════════════════════════════════════════════════ */
+.empty-state{text-align:center;padding:40px 24px}
+.empty-state .icon{font-size:56px;opacity:.35;line-height:1;margin-bottom:12px}
+.empty-state .title{font-weight:800;margin:8px 0 6px;font-family:'Playfair Display',serif;font-size:20px}
+.empty-state .desc{font-size:13px;color:var(--ink-mute);word-break:break-word;max-width:400px;margin:0 auto}
+.empty-state .actions{margin-top:18px}
+
+/* ═══════════════════════════════════════════════════════════
+   ORDER MODAL
+   ═══════════════════════════════════════════════════════════ */
+.order-number{
+  font-family:'JetBrains Mono',monospace;
+  font-size:22px;
+  font-weight:700;
+  word-break:break-all;
+  background:var(--paper-light);
+  padding:16px;
+  border-radius:var(--radius-md);
+  border:2px dashed var(--ink);
+  margin:10px 0;
+  text-align:center;
+  letter-spacing:.5px;
+}
+.order-otp{
+  font-family:'JetBrains Mono',monospace;
+  font-size:30px;
+  font-weight:700;
+  letter-spacing:6px;
+  text-align:center;
+  padding:20px;
+  background:var(--paper-light);
+  border-radius:var(--radius-md);
+  border:3px solid var(--gold);
+  margin:10px 0;
+  min-height:70px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  transition:all .4s var(--ease);
+}
+.order-otp.waiting{font-size:13px;letter-spacing:1px;color:var(--ink-mute);font-weight:600;font-family:'Inter',sans-serif}
+.order-otp.success{border-color:var(--mint-deep);background:#e8fff5}
+
+/* ═══════════════════════════════════════════════════════════
+   ADMIN — Stat grid
+   ═══════════════════════════════════════════════════════════ */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.stat-cell{
+  border:var(--border);
+  border-radius:var(--radius-md);
+  padding:14px;
+  background:var(--paper-white);
+  box-shadow:var(--shadow-xs);
+}
+.stat-cell .lbl{
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:1.5px;
+  color:var(--ink-mute);
+  font-weight:800;
+}
+.stat-cell .val{
+  font-family:'Playfair Display',serif;
+  font-size:24px;
+  font-weight:900;
+  margin-top:6px;
+  color:var(--ink);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   UTILITY
+   ═══════════════════════════════════════════════════════════ */
+.muted{color:var(--ink-mute);font-size:13px}
+.hidden{display:none!important}
+.mt-0{margin-top:0!important}
+.mb-0{margin-bottom:0!important}
+.flex{display:flex}
+.gap-2{gap:8px}
+.gap-3{gap:12px}
+.wrap{flex-wrap:wrap}
+.center{text-align:center}
+.mono{font-family:'JetBrains Mono',monospace}
+pre.debug{
+  background:var(--ink);
+  color:var(--paper-light);
+  padding:14px;
+  border-radius:var(--radius-md);
+  font-size:11px;
+  overflow-x:auto;
+  max-height:300px;
+  white-space:pre-wrap;
+  word-break:break-all;
+  font-family:'JetBrains Mono',monospace;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   ACCESSIBILITY & RESPONSIVE
+   ═══════════════════════════════════════════════════════════ */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .card:hover,.btn:hover,.chip:hover,.pick-card:hover{transform:none!important}
+}
+@media(max-width:640px){
+  .masthead{padding:22px 16px 18px}
+  .masthead h1{font-size:44px}
+  .masthead .crane{width:44px;height:44px}
+  .main{padding:18px 12px 100px}
+  .card{padding:18px}
+  .card::before,.card::after{width:32px;height:32px}
+  .balance-card,.uid-card{font-size:13px;padding:7px 14px}
+  .ribbon{font-size:17px;padding:8px 28px 8px 16px}
+  .order-otp{font-size:24px;letter-spacing:4px}
+  .order-number{font-size:18px}
+}
 </style>
 </head>
 <body>
 
+<!-- ═══════════════════ MASTHEAD ═══════════════════ -->
 <header class="masthead">
-  <h1>ZyanHUB</h1>
-  <div class="meta"><span id="today-date">—</span><span>Edisi No. <span id="edition-no">—</span></span></div>
-  <div class="tagline">Nokos OTP • Aplikasi Premium • Terpercaya</div>
+  <div class="masthead-inner">
+    <svg class="crane" viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#f7d86a"/>
+          <stop offset="100%" stop-color="#8a6508"/>
+        </linearGradient>
+      </defs>
+      <g stroke="#141414" stroke-width="2.2" stroke-linejoin="round">
+        <polygon points="50,20 10,45 30,55" fill="url(#goldGrad)"/>
+        <polygon points="50,20 90,45 70,55" fill="url(#goldGrad)"/>
+        <polygon points="50,20 70,55 50,75 30,55" fill="#e8b923"/>
+        <polygon points="50,75 35,92 50,88 65,92" fill="#d9a015"/>
+        <polygon points="50,20 55,5 70,8 55,22" fill="#e8b923"/>
+        <ellipse cx="70" cy="8" rx="6" ry="3" fill="#e8b923"/>
+        <polygon points="72,6 82,8 72,10" fill="#ff6b5b"/>
+        <circle cx="70" cy="7.5" r="1.2" fill="#141414" stroke="none"/>
+      </g>
+      <g stroke="#141414" stroke-width="0.8" opacity="0.35" fill="none">
+        <line x1="50" y1="20" x2="50" y2="75"/>
+        <line x1="30" y1="55" x2="70" y2="55"/>
+      </g>
+    </svg>
+    <h1>ZyanHUB</h1>
+    <p class="tagline">Nokos OTP • Aplikasi Premium • Terpercaya</p>
+    <div class="meta">
+      <span id="today-date">—</span>
+      <span>Edisi No. <span id="edition-no">—</span></span>
+    </div>
+  </div>
 </header>
 
+<!-- ═══════════════════ TOPBAR ═══════════════════ -->
 <div class="topbar">
   <div class="topbar-user" id="topbar-user" style="display:none">
-    <div class="balance-card">💰 <span id="balance-text">Rp0</span></div>
-    <button class="uid-card" id="uid-btn"><span>🆔</span><span id="uid-text" class="mono">-</span><span>📋</span></button>
-    <button class="btn secondary small" id="logout-btn">Keluar</button>
+    <div class="balance-card"><span id="balance-text">Rp0</span></div>
+    <button class="uid-card" id="uid-btn" title="Klik untuk salin User ID"><span id="uid-text">-</span></button>
+    <button class="logout-btn" id="logout-btn">Keluar</button>
   </div>
-  <div id="topbar-guest"><button class="btn small" onclick="navigate('home')">Masuk / Daftar</button></div>
+  <div class="topbar-guest" id="topbar-guest">
+    <button class="btn small" onclick="navigate('home')">Masuk / Daftar</button>
+  </div>
 </div>
 
+<!-- ═══════════════════ NAV ═══════════════════ -->
 <nav class="nav" id="main-nav">
   <button data-page="home" class="active">🏠 Beranda</button>
   <button data-page="deposit">💳 Deposit</button>
@@ -145,62 +988,272 @@ pre.debug{background:#1a1a1a;color:#f4ecd8;padding:12px;border-radius:8px;font-s
   <button data-page="settings">⚙️ Pengaturan</button>
 </nav>
 
+<!-- ═══════════════════ MAIN ═══════════════════ -->
 <main class="main">
+
+  <!-- ═════ HOME ═════ -->
   <section id="page-home" class="page active">
-    <div id="announcement-box" class="headline-box" style="display:none"><div class="kicker">📰 Berita Utama</div><div class="headline" id="announcement-text"></div></div>
-    <div class="headline-box" style="border-bottom:none"><div class="kicker" style="color:var(--red)">Extra!</div><div class="headline">Diskon Nokos Hari Ini</div><p style="margin:0;font-size:14px">Harga spesial semua layanan Nokos. Proses instan, 24 jam.</p></div>
-    <div class="ad-box" style="margin-bottom:20px"><strong>IKLAN</strong><br>Butuh OTP cepat &amp; murah? ZyanHUB solusinya.</div>
-    <div id="home-guest" style="display:grid;grid-template-columns:1fr;gap:22px">
-      <div class="card"><div class="ribbon-wrap"><span class="ribbon">Masuk</span></div>
-        <form id="form-login" novalidate><label>Username<input type="text" name="username" required pattern="[a-z0-9_]{4,20}"></label><label>Password<input type="password" name="password" required minlength="6"></label><button type="submit" class="btn block">Masuk</button></form></div>
-      <div class="card"><div class="ribbon-wrap"><span class="ribbon">Daftar</span></div>
-        <form id="form-register" novalidate><label>Username (4–20)<input type="text" name="username" required pattern="[a-z0-9_]{4,20}"></label><label>Password (min 6)<input type="password" name="password" required minlength="6"></label><label>Ulangi Password<input type="password" name="password2" required minlength="6"></label><button type="submit" class="btn block">Daftar</button></form></div>
+    <div id="announcement-box" class="headline-box" style="display:none">
+      <div class="kicker">📰 Berita Utama</div>
+      <div class="headline" id="announcement-text"></div>
     </div>
+
+    <div class="headline-box" style="border-bottom:none">
+      <div class="kicker" style="color:var(--coral-deep)">Extra! Edisi Hari Ini</div>
+      <div class="headline">Diskon Nokos Hari Ini</div>
+      <p style="margin:0;font-size:14px;color:var(--ink-mute)">Harga spesial semua layanan Nokos. Proses instan, 24 jam.</p>
+    </div>
+
+    <div class="ad-box" style="margin-bottom:24px">
+      <strong>IKLAN</strong><br>Butuh OTP cepat &amp; murah? ZyanHUB solusinya.
+    </div>
+
+    <div id="home-guest" style="display:grid;grid-template-columns:1fr;gap:20px">
+      <div class="card">
+        <div class="ribbon">Masuk</div>
+        <form id="form-login" novalidate>
+          <label>Username<input type="text" name="username" required pattern="[a-z0-9_]{4,20}" autocomplete="username" placeholder="cth: zyan01"></label>
+          <label>Password<input type="password" name="password" required minlength="6" autocomplete="current-password" placeholder="min 6 karakter"></label>
+          <button type="submit" class="btn block">Masuk</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="ribbon">Daftar</div>
+        <form id="form-register" novalidate>
+          <label>Username (4–20)<input type="text" name="username" required pattern="[a-z0-9_]{4,20}" autocomplete="username" placeholder="cth: zyan01"></label>
+          <label>Password (min 6)<input type="password" name="password" required minlength="6" autocomplete="new-password"></label>
+          <label>Ulangi Password<input type="password" name="password2" required minlength="6" autocomplete="new-password"></label>
+          <button type="submit" class="btn block">Daftar</button>
+        </form>
+      </div>
+    </div>
+
     <div id="home-user" style="display:none">
-      <div class="card"><h2 class="mt-0">Halo, <span id="home-username">—</span>!</h2><p class="mb-0">Pilih menu di atas untuk belanja.</p></div>
-      <div class="card"><h3 class="mt-0">Aksi cepat</h3><div class="flex gap-2 wrap"><button class="btn small" onclick="navigate('nokos')">📱 Beli Nokos</button><button class="btn small" onclick="navigate('deposit')">💳 Deposit</button></div></div>
+      <div class="card">
+        <h2 class="mt-0">Halo, <span id="home-username">—</span>!</h2>
+        <p class="mb-0" style="color:var(--ink-mute)">Pilih menu di atas untuk mulai belanja.</p>
+      </div>
+      <div class="card">
+        <h3 class="mt-0">Aksi Cepat</h3>
+        <div class="flex gap-2 wrap">
+          <button class="btn small" onclick="navigate('nokos')">📱 Beli Nokos</button>
+          <button class="btn small secondary" onclick="navigate('deposit')">💳 Deposit</button>
+          <button class="btn small secondary" onclick="navigate('premium')">⭐ Premium</button>
+        </div>
+      </div>
     </div>
   </section>
 
+  <!-- ═════ DEPOSIT ═════ -->
   <section id="page-deposit" class="page">
-    <div class="ribbon-wrap"><span class="ribbon">💳 Deposit</span></div>
-    <div class="subtabs" id="deposit-tabs"><button data-mode="manual" class="active">QRIS Manual</button><button data-mode="auto">⚡ QRIS Otomatis</button></div>
+    <div class="ribbon">💳 Deposit</div>
+    <div class="subtabs" id="deposit-tabs">
+      <button data-mode="manual" class="active">QRIS Manual</button>
+      <button data-mode="auto">⚡ QRIS Otomatis</button>
+    </div>
+
     <div id="deposit-mode-manual">
-      <div class="card" id="deposit-form-card"><h3 class="mt-0">Pilih Nominal</h3><div class="chips" id="deposit-chips"></div><label>Nominal lain (min Rp2.000)<input type="number" id="deposit-custom" min="2000" step="500"></label><button class="btn block" id="deposit-create-btn">Buat Deposit Manual</button></div>
+      <div class="card" id="deposit-form-card">
+        <h3 class="mt-0">Pilih Nominal</h3>
+        <div class="chips" id="deposit-chips"></div>
+        <label>Nominal lain (min Rp2.000)<input type="number" id="deposit-custom" min="2000" step="500" placeholder="cth: 25000"></label>
+        <button class="btn block" id="deposit-create-btn">Buat Deposit Manual</button>
+        <p class="muted" style="margin-top:14px">Kode unik ditambahkan otomatis. Transfer HARUS persis sampai digit terakhir.</p>
+      </div>
       <div id="deposit-active" style="display:none"></div>
     </div>
+
     <div id="deposit-mode-auto" style="display:none">
-      <div class="card" id="deposit-auto-form"><h3 class="mt-0">Deposit Otomatis</h3><p class="muted">QRIS dinamis. Saldo masuk otomatis setelah terkonfirmasi.</p><div class="chips" id="deposit-auto-chips"></div><label>Nominal lain (min Rp2.000)<input type="number" id="deposit-auto-custom" min="2000" step="500"></label><button class="btn block" id="deposit-auto-btn">⚡ Buat QRIS Otomatis</button></div>
+      <div class="card" id="deposit-auto-form">
+        <h3 class="mt-0">Deposit Otomatis</h3>
+        <p class="muted">QRIS dinamis dibuat otomatis via payment gateway. Saldo masuk otomatis setelah pembayaran terkonfirmasi.</p>
+        <div class="chips" id="deposit-auto-chips"></div>
+        <label>Nominal lain (min Rp2.000)<input type="number" id="deposit-auto-custom" min="2000" step="500" placeholder="cth: 25000"></label>
+        <button class="btn block" id="deposit-auto-btn">⚡ Buat QRIS Otomatis</button>
+      </div>
       <div id="deposit-auto-active" style="display:none"></div>
     </div>
   </section>
 
+  <!-- ═════ NOKOS ═════ -->
   <section id="page-nokos" class="page">
-    <div class="ribbon-wrap"><span class="ribbon">📱 Nokos OTP</span></div>
-    <div id="nokos-balance-banner" class="balance-banner" style="display:none"><span>💰 Saldo: <span id="nokos-balance-val">Rp0</span></span><button class="btn small" onclick="navigate('deposit')">+ Deposit</button></div>
-    <div class="card" style="padding:14px;margin-bottom:12px"><div style="font-size:12px;font-weight:800;letter-spacing:1px;margin-bottom:8px">PILIH SERVER</div><div class="server-tabs" id="server-tabs"></div></div>
-    <div class="breadcrumb" id="nokos-breadcrumb" style="display:none"><span>Server <strong id="bc-server">-</strong></span><span class="sep">›</span><a id="bc-country" style="display:none">Negara</a><span class="sep" id="bc-sep2" style="display:none">›</span><a id="bc-service" style="display:none">Layanan</a></div>
-    <div class="wizard-step active" id="step-country"><div class="card"><h3 class="mt-0">1. Pilih Negara</h3><input type="search" id="country-search" placeholder="🔍 Cari negara…" style="margin-bottom:14px"><div id="countries-list"><div class="center muted" style="padding:20px"><div class="spinner"></div> Memuat negara…</div></div></div></div>
-    <div class="wizard-step" id="step-service"><div class="card"><h3 class="mt-0">2. Pilih Layanan</h3><input type="search" id="service-search" placeholder="🔍 Cari layanan…" style="margin-bottom:14px"><div id="services-list"></div></div></div>
-    <div class="wizard-step" id="step-product"><div class="card"><h3 class="mt-0">3. Pilih Varian Harga</h3><p class="muted" id="product-subtitle"></p><div id="products-list"></div></div></div>
+    <div class="ribbon">📱 Nokos OTP</div>
+
+    <div id="nokos-balance-banner" class="balance-banner" style="display:none">
+      <span>💰 Saldo: <span id="nokos-balance-val">Rp0</span></span>
+      <button class="btn small" onclick="navigate('deposit')">+ Deposit</button>
+    </div>
+
+    <div class="card no-hover" style="padding:16px;margin-bottom:14px">
+      <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;margin-bottom:10px;color:var(--ink-mute)">PILIH SERVER</div>
+      <div class="server-tabs" id="server-tabs"></div>
+    </div>
+
+    <div class="wizard-progress" id="wizard-progress">
+      <div class="step-dot active" data-step="country"></div>
+      <div class="step-dot" data-step="service"></div>
+      <div class="step-dot" data-step="product"></div>
+    </div>
+
+    <div class="breadcrumb" id="nokos-breadcrumb" style="display:none">
+      <span>Server <strong id="bc-server">-</strong></span>
+      <span style="opacity:.4">›</span>
+      <a id="bc-country" style="display:none">Negara</a>
+      <span style="opacity:.4" id="bc-sep2" style="display:none">›</span>
+      <a id="bc-service" style="display:none">Layanan</a>
+    </div>
+
+    <div class="wizard-step active" id="step-country">
+      <div class="card">
+        <h3 class="mt-0">1. Pilih Negara</h3>
+        <input type="search" id="country-search" placeholder="🔍 Cari negara…" style="margin-bottom:16px">
+        <div id="countries-list"></div>
+      </div>
+    </div>
+
+    <div class="wizard-step" id="step-service">
+      <div class="card">
+        <h3 class="mt-0">2. Pilih Layanan</h3>
+        <input type="search" id="service-search" placeholder="🔍 Cari layanan (cth: WhatsApp)…" style="margin-bottom:16px">
+        <div id="services-list"></div>
+      </div>
+    </div>
+
+    <div class="wizard-step" id="step-product">
+      <div class="card">
+        <h3 class="mt-0">3. Pilih Varian Harga</h3>
+        <p class="muted" id="product-subtitle"></p>
+        <div id="products-list"></div>
+      </div>
+    </div>
   </section>
 
-  <section id="page-premium" class="page"><div class="ribbon-wrap"><span class="ribbon">⭐ Premium</span></div><div id="premium-list"></div></section>
-  <section id="page-voucher" class="page"><div class="ribbon-wrap"><span class="ribbon">🎟️ Voucher</span></div><div class="card"><form id="form-voucher"><label>Kode Voucher<input type="text" name="code" required style="text-transform:uppercase"></label><button type="submit" class="btn block">Klaim</button></form></div></section>
-  <section id="page-history" class="page"><div class="ribbon-wrap"><span class="ribbon">📜 Riwayat</span></div><div class="subtabs"><button data-tab="deposits" class="active">Deposit</button><button data-tab="log">Saldo</button><button data-tab="orders">Pesanan</button></div><div class="card"><div id="history-body"><p class="muted">Memuat…</p></div></div></section>
-  <section id="page-settings" class="page"><div class="ribbon-wrap"><span class="ribbon">⚙️ Pengaturan</span></div><div class="card"><h3 class="mt-0">Ganti Password</h3><form id="form-change-password"><label>Password Lama<input type="password" name="old" required minlength="6"></label><label>Password Baru<input type="password" name="new" required minlength="6"></label><label>Ulangi Password Baru<input type="password" name="new2" required minlength="6"></label><button type="submit" class="btn block">Simpan</button></form></div></section>
+  <!-- ═════ PREMIUM ═════ -->
+  <section id="page-premium" class="page">
+    <div class="ribbon">⭐ Aplikasi Premium</div>
+    <div id="premium-list"></div>
+  </section>
 
+  <!-- ═════ VOUCHER ═════ -->
+  <section id="page-voucher" class="page">
+    <div class="ribbon">🎟️ Klaim Voucher</div>
+    <div class="card">
+      <form id="form-voucher">
+        <label>Kode Voucher<input type="text" name="code" required placeholder="cth: ZYANNEW" style="text-transform:uppercase"></label>
+        <button type="submit" class="btn block">Klaim Voucher</button>
+      </form>
+      <p class="muted" style="margin-top:14px">Voucher menambahkan saldo langsung setelah diverifikasi.</p>
+    </div>
+  </section>
+
+  <!-- ═════ HISTORY ═════ -->
+  <section id="page-history" class="page">
+    <div class="ribbon">📜 Riwayat</div>
+    <div class="subtabs">
+      <button data-tab="deposits" class="active">Deposit</button>
+      <button data-tab="log">Saldo</button>
+      <button data-tab="orders">Pesanan</button>
+    </div>
+    <div class="card"><div id="history-body"><p class="muted">Memuat…</p></div></div>
+  </section>
+
+  <!-- ═════ SETTINGS ═════ -->
+  <section id="page-settings" class="page">
+    <div class="ribbon">⚙️ Pengaturan</div>
+    <div class="card">
+      <h3 class="mt-0">Ganti Password</h3>
+      <form id="form-change-password">
+        <label>Password Lama<input type="password" name="old" required minlength="6"></label>
+        <label>Password Baru (min 6)<input type="password" name="new" required minlength="6"></label>
+        <label>Ulangi Password Baru<input type="password" name="new2" required minlength="6"></label>
+        <button type="submit" class="btn block">Simpan Password</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ═════ ADMIN ═════ -->
   <section id="page-admin" class="page">
-    <div class="ribbon-wrap"><span class="ribbon">🔐 Admin</span></div>
-    <div class="card" id="admin-login-card"><h3 class="mt-0">Masuk Admin</h3><form id="form-admin-login"><label>Password Admin<input type="password" name="password" required></label><button type="submit" class="btn block">Masuk</button></form></div>
+    <div class="ribbon">🔐 Panel Admin</div>
+
+    <div class="card" id="admin-login-card">
+      <h3 class="mt-0">Masuk Admin</h3>
+      <form id="form-admin-login">
+        <label>Password Admin<input type="password" name="password" required autocomplete="current-password"></label>
+        <button type="submit" class="btn block">Masuk</button>
+      </form>
+      <p class="muted" style="margin-top:14px">Password admin hanya di memori tab ini. Refresh = logout.</p>
+    </div>
+
     <div id="admin-panel" style="display:none">
-      <div class="card"><div class="flex gap-2 wrap" style="justify-content:space-between;align-items:center"><h3 class="mt-0 mb-0">Dashboard</h3><button class="btn secondary small" id="admin-logout-btn">Keluar Admin</button></div><div class="stat-grid" id="admin-stats" style="margin-top:14px"></div></div>
-      <div class="card"><h3 class="mt-0">🔬 Test API Zakzz</h3><p class="muted">Cek koneksi & saldo provider.</p><label>Server<select id="test-server"><option>s1</option><option>s2</option><option>s3</option><option>s4</option><option>s5</option><option>s6</option><option>s7</option><option>app</option></select></label><div class="flex gap-2 wrap"><button class="btn small" id="test-balance-btn">Cek Saldo Provider</button><button class="btn small secondary" id="test-countries-btn">Test Countries</button></div><div id="test-result" style="margin-top:12px"></div></div>
-      <div class="card"><h3 class="mt-0">Deposit Menunggu</h3><p class="muted">⚠️ Cek mutasi QRIS dulu.</p><div id="admin-pending"><p class="muted">Memuat…</p></div></div>
-      <div class="card"><h3 class="mt-0">Cari</h3><form id="form-admin-search"><label>Cari<input type="text" name="q" required placeholder="User ID / username / total"></label><button type="submit" class="btn block">Cari</button></form><div id="admin-search-result" style="margin-top:12px"></div></div>
-      <div class="card"><h3 class="mt-0">Isi / Kurangi Saldo</h3><form id="form-admin-topup"><label>User ID<input type="text" name="code" required placeholder="ZY12345"></label><label>Nominal (+/-)<input type="number" name="amount" required step="500"></label><label>Alasan<input type="text" name="reason" required></label><button type="submit" class="btn block">Simpan</button></form><p class="muted" id="admin-topup-result" style="margin-top:10px"></p></div>
-      <div class="card"><h3 class="mt-0">Buat Voucher</h3><form id="form-admin-voucher"><label>Kode<input type="text" name="code" required></label><label>Nominal<input type="number" name="amount" required min="1000" step="500"></label><label>Maks<input type="number" name="max" required value="10"></label><label>Hari<input type="number" name="days" required value="7"></label><button type="submit" class="btn block">Buat</button></form><p class="muted" id="admin-voucher-result" style="margin-top:10px"></p></div>
-      <div class="card"><h3 class="mt-0">Pengumuman</h3><form id="form-admin-announcement"><label>Teks<textarea name="text" rows="3"></textarea></label><button type="submit" class="btn block">Simpan</button></form></div>
+      <div class="card">
+        <div class="flex gap-2 wrap" style="justify-content:space-between;align-items:center">
+          <h3 class="mt-0 mb-0">Dashboard</h3>
+          <button class="btn secondary small" id="admin-logout-btn">Keluar Admin</button>
+        </div>
+        <div class="stat-grid" id="admin-stats"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="mt-0">🔬 Test API Zakzz</h3>
+        <p class="muted">Verifikasi koneksi ke provider.</p>
+        <label>Server
+          <select id="test-server">
+            <option>s1</option><option>s2</option><option>s3</option><option>s4</option>
+            <option>s5</option><option>s6</option><option>s7</option><option>app</option>
+          </select>
+        </label>
+        <div class="flex gap-2 wrap">
+          <button class="btn small" id="test-balance-btn">Cek Saldo Provider</button>
+          <button class="btn small secondary" id="test-countries-btn">Test Countries</button>
+        </div>
+        <div id="test-result" style="margin-top:14px"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="mt-0">Deposit Menunggu</h3>
+        <p class="muted">⚠️ Cek mutasi QRIS dulu sebelum menekan Terima.</p>
+        <div id="admin-pending"><p class="muted">Memuat…</p></div>
+      </div>
+
+      <div class="card">
+        <h3 class="mt-0">Cari</h3>
+        <form id="form-admin-search">
+          <label>Cari (User ID / username / total)<input type="text" name="q" required placeholder="cth: ZY12345 atau 2047"></label>
+          <button type="submit" class="btn block">Cari</button>
+        </form>
+        <div id="admin-search-result" style="margin-top:14px"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="mt-0">Isi / Kurangi Saldo</h3>
+        <form id="form-admin-topup">
+          <label>User ID<input type="text" name="code" required placeholder="cth: ZY12345"></label>
+          <label>Nominal (+/-)<input type="number" name="amount" required step="500" placeholder="cth: 20000"></label>
+          <label>Alasan<input type="text" name="reason" required placeholder="cth: bonus"></label>
+          <button type="submit" class="btn block">Simpan</button>
+        </form>
+        <p class="muted" id="admin-topup-result" style="margin-top:12px"></p>
+      </div>
+
+      <div class="card">
+        <h3 class="mt-0">Buat Voucher</h3>
+        <form id="form-admin-voucher">
+          <label>Kode<input type="text" name="code" required placeholder="cth: ZYANNEW" style="text-transform:uppercase"></label>
+          <label>Nominal (Rp)<input type="number" name="amount" required min="1000" step="500"></label>
+          <label>Maks. Pemakaian<input type="number" name="max" required value="10"></label>
+          <label>Berlaku (hari)<input type="number" name="days" required value="7"></label>
+          <button type="submit" class="btn block">Buat Voucher</button>
+        </form>
+        <p class="muted" id="admin-voucher-result" style="margin-top:12px"></p>
+      </div>
+
+      <div class="card">
+        <h3 class="mt-0">Pengumuman</h3>
+        <form id="form-admin-announcement">
+          <label>Teks (kosongkan untuk hapus)<textarea name="text" rows="3" placeholder="cth: Promo akhir tahun!"></textarea></label>
+          <button type="submit" class="btn block">Simpan Pengumuman</button>
+        </form>
+      </div>
     </div>
   </section>
 </main>
@@ -210,18 +1263,26 @@ pre.debug{background:#1a1a1a;color:#f4ecd8;padding:12px;border-radius:8px;font-s
 
 <script src="config.js"></script>
 <script>
-/* ═══════════════ UTIL ═══════════════ */
+/* ═══════════════════════════════════════════════════════════
+   UTIL
+   ═══════════════════════════════════════════════════════════ */
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>s==null?'':String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rupiah=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
 const fmtDate=s=>{if(!s)return'-';try{return new Date(s).toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch{return String(s)}};
-function toast(msg,type='info'){const c=$('#toast-container'),el=document.createElement('div');el.className='toast '+type;el.textContent=msg;c.appendChild(el);setTimeout(()=>{el.style.opacity='0';setTimeout(()=>el.remove(),260)},3200)}
+function toast(msg,type='info'){
+  const c=$('#toast-container'),el=document.createElement('div');
+  el.className='toast '+type;el.textContent=msg;c.appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transform='translateY(10px)';setTimeout(()=>el.remove(),300)},3400);
+}
 async function sha256hex(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const userHash=(u,p)=>sha256hex(u+':'+CONFIG.PASS_SALT+':'+p);
 function setBtnLoading(btn,loading,label){if(!btn)return;if(loading){btn.dataset._orig=btn.innerHTML;btn.disabled=true;btn.innerHTML=label||'Memproses…'}else{btn.disabled=false;if(btn.dataset._orig)btn.innerHTML=btn.dataset._orig}}
 
-/* ═══════════════ RPC ═══════════════ */
+/* ═══════════════════════════════════════════════════════════
+   RPC
+   ═══════════════════════════════════════════════════════════ */
 async function rpc(name,params){
   const res=await fetch(CONFIG.SUPABASE_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{'apikey':CONFIG.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:JSON.stringify(params||{})});
   const raw=await res.text().catch(()=>'');
@@ -229,16 +1290,16 @@ async function rpc(name,params){
   if(!raw)return null;try{return JSON.parse(raw)}catch{return raw}
 }
 
-/* ═══════════════ TELEGRAM ═══════════════ */
+/* ═══════════════════════════════════════════════════════════
+   TELEGRAM
+   ═══════════════════════════════════════════════════════════ */
 async function tgSendMessage(text){try{const r=await fetch('https://api.telegram.org/bot'+CONFIG.TG_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:CONFIG.TG_ADMIN_CHAT_ID,text,parse_mode:'HTML'})});return r.json()}catch{return null}}
 async function tgSendPhoto(blob,caption){const fd=new FormData();fd.append('chat_id',CONFIG.TG_ADMIN_CHAT_ID);fd.append('caption',caption);fd.append('photo',blob,'proof.jpg');const r=await fetch('https://api.telegram.org/bot'+CONFIG.TG_BOT_TOKEN+'/sendPhoto',{method:'POST',body:fd});if(!r.ok)throw new Error('sendPhoto '+r.status);const j=await r.json();if(!j.ok)throw new Error(j.description||'');return j}
 async function tgGetUpdates(off){try{const r=await fetch('https://api.telegram.org/bot'+CONFIG.TG_BOT_TOKEN+'/getUpdates?offset='+(off||0));const j=await r.json();return j.ok?j.result:[]}catch{return[]}}
 async function tgDeleteWebhook(){try{await fetch('https://api.telegram.org/bot'+CONFIG.TG_BOT_TOKEN+'/deleteWebhook')}catch{}}
 
 /* ═══════════════════════════════════════════════════════════
-   NOKOS ADAPTER — diperbaiki untuk OTP
-   Referensi SDK resmi: `noktelGetOtp(accountID)` dan
-   `noktelCancel(invoiceID)`.
+   NOKOS API ADAPTER
    ═══════════════════════════════════════════════════════════ */
 const NokosAPI = {
   _base(s){const b=CONFIG.NOKOS_SERVERS[s];if(!b)throw new Error('Server tidak dikenal: '+s);return b},
@@ -246,12 +1307,14 @@ const NokosAPI = {
   async _call(server,path,method='GET',body=null,query=null){
     let url=this._base(server)+path;
     if(query)url+='?'+new URLSearchParams(query);
-    const opts={method,headers:this._headers()};
-    if(body)opts.body=JSON.stringify(body);
-    const res=await fetch(url,opts);
-    const raw=await res.text();let json;try{json=JSON.parse(raw)}catch{json={success:false,message:raw}}
-    if(!res.ok||json?.success===false){const d=json?.error?.details||json?.message||raw||('HTTP '+res.status);throw new Error(d)}
-    return json?.data!==undefined?json.data:json;
+    const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),20000);
+    try{
+      const res=await fetch(url,{method,headers:this._headers(),body:body?JSON.stringify(body):undefined,signal:ctrl.signal});
+      clearTimeout(t);
+      const raw=await res.text();let json;try{json=JSON.parse(raw)}catch{json={success:false,message:raw}}
+      if(!res.ok||json?.success===false){const d=json?.error?.details||json?.message||raw||('HTTP '+res.status);throw new Error(d)}
+      return json?.data!==undefined?json.data:json;
+    }catch(e){clearTimeout(t);if(e.name==='AbortError')throw new Error('Timeout 20 detik');throw e}
   },
   async listCountries(server){
     const d=await this._call(server,'/countries');
@@ -259,7 +1322,7 @@ const NokosAPI = {
   },
   async listServices(server,countryId){
     const d=await this._call(server,'/services','GET',null,{country_id:countryId});
-    return(Array.isArray(d)?d:[]).map(s=>({id:String(s.id),code:s.code||'',name:s.name||s.id,price:Number(s.price||0),stock:s.stock}));
+    return(Array.isArray(d)?d:[]).map(s=>({id:String(s.id),name:s.name||s.id,price:Number(s.price||0),stock:s.stock}));
   },
   async listProducts(server,serviceId,countryId){
     const d=await this._call(server,'/products','GET',null,{service_id:serviceId,country_id:countryId});
@@ -270,11 +1333,10 @@ const NokosAPI = {
     const accountID=d?.id??d?.invoice_id??d?.account_id??d?.order_id??d?.ref;
     const number=d?.phone_number??d?.number??d?.phone??d?.nomor;
     const otp=d?.otp_code??d?.otp??d?.code??null;
-    if(!accountID||!number)throw new Error('Respons tidak memuat accountID/phone_number: '+JSON.stringify(d).slice(0,150));
+    if(!accountID||!number)throw new Error('Respons tidak memuat id/nomor');
     return{accountID:String(accountID),number:String(number),otp:otp?String(otp):null,status:d?.status||'waiting_otp',raw:d};
   },
   async checkOtp(server,accountID){
-    // Fallback multi-path: mengikuti pola `noktelGetOtp(accountID)`.
     const paths=[
       '/orders/'+encodeURIComponent(accountID),
       '/orders/'+encodeURIComponent(accountID)+'/otp',
@@ -290,26 +1352,14 @@ const NokosAPI = {
         const o=Array.isArray(d)?d[0]:d;
         const otp=o?.otp_code??o?.otp??o?.code??null;
         if(otp)return{otp:String(otp),status:o?.status||'done',raw:o};
-        // Jika tidak ada OTP tapi status sudah final (cancel/expired), kembalikan null
         const st=String(o?.status||'').toLowerCase();
         if(['cancelled','canceled','expired','failed'].includes(st))return{otp:null,status:st,raw:o};
       }catch(e){lastErr=e}
     }
-    // Fallback POST untuk provider yang hanya terima POST
-    try{
-      const d=await this._call(server,'/orders/otp','POST',{id:accountID,account_id:accountID});
-      const o=Array.isArray(d)?d[0]:d;
-      const otp=o?.otp_code??o?.otp??o?.code??null;
-      if(otp)return{otp:String(otp),status:o?.status||'done',raw:o};
-    }catch(e){lastErr=e}
     throw lastErr||new Error('OTP belum tersedia');
   },
   async cancel(server,accountID){
-    const paths=[
-      '/orders/'+encodeURIComponent(accountID)+'/cancel',
-      '/orders/cancel',
-      '/noktel/cancel/'+encodeURIComponent(accountID)
-    ];
+    const paths=['/orders/'+encodeURIComponent(accountID)+'/cancel','/orders/cancel','/noktel/cancel/'+encodeURIComponent(accountID)];
     for(const p of paths){
       try{
         const d=await this._call(server,p,'POST',{id:accountID,order_id:accountID,invoice_id:accountID});
@@ -325,67 +1375,76 @@ const NokosAPI = {
   }
 };
 
-/* ═══════════════ PAYMENT API — QRIS otomatis diperbaiki ═══════════════ */
+/* ═══════════════════════════════════════════════════════════
+   PAYMENT API
+   ═══════════════════════════════════════════════════════════ */
 const PaymentAPI={
+  _base(){return CONFIG.PAYMENT_PROXY||CONFIG.PAYMENT_BASE},
   async _post(path,body){
-    const res=await fetch(CONFIG.PAYMENT_BASE+path,{method:'POST',headers:{'Content-Type':'application/json','X-Api-Key':CONFIG.PAYMENT_KEY},body:JSON.stringify(body)});
-    const raw=await res.text();let json;try{json=JSON.parse(raw)}catch{json={success:false,message:raw}}
-    if(!res.ok){const m=json?.message||json?.error||raw||res.status;throw new Error(path+': '+m)}
-    return json;
+    const url=this._base()+path;
+    const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),20000);
+    try{
+      const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Api-Key':CONFIG.PAYMENT_KEY},body:JSON.stringify(body),signal:ctrl.signal});
+      clearTimeout(t);
+      const raw=await res.text();let json;try{json=JSON.parse(raw)}catch{json={success:false,message:raw.slice(0,200)}}
+      if(!res.ok){const m=json?.message||json?.error||raw||('HTTP '+res.status);throw new Error(m)}
+      return json;
+    }catch(e){
+      clearTimeout(t);
+      if(e.name==='AbortError')throw new Error('Timeout 20 detik');
+      if(/Failed to fetch/i.test(e.message))throw new Error('Gagal koneksi — cek proxy /pay di vercel.json');
+      throw e;
+    }
   },
   async createQris(amount,refId,username){
-    const tries=[
-      ['/create',{amount:Number(amount),ref_id:String(refId),customer_name:username}],
-      ['/qris/create',{amount:Number(amount),ref_id:String(refId)}],
-      ['/payment/create',{amount:Number(amount),ref_id:String(refId)}]
-    ];
+    const body={amount:Number(amount),ref_id:String(refId),customer_name:username};
+    const paths=['/create','/qris/create','/payment/create','/transaction/create'];
     let lastErr;
-    for(const [p,body] of tries){
+    for(const p of paths){
       try{
         const r=await this._post(p,body);
         const d=r?.data||r?.result||r||{};
         const id=d.id??d.transaction_id??d.invoice_id??d.trx_id;
+        if(!id){lastErr=new Error('Provider tidak mengembalikan ID');continue}
         const total=Number(d.total??d.amount??d.nominal??amount);
-        const qr=d.qr_url??d.qris_url??d.qr_code??d.qr_string??d.qr??null;
-        if(id)return{id:String(id),total,qr_url:qr,expires_at:d.expires_at??d.expired_at??null};
+        const qr=d.qr_url??d.qris_url??d.qr_code??d.qr_string??d.qr??d.qr_image??d.payment_url;
+        if(!qr){lastErr=new Error('Provider tidak mengembalikan QR');continue}
+        return{id:String(id),total,qr_url:qr,expires_at:d.expires_at??d.expired_at??null};
       }catch(e){lastErr=e}
     }
-    throw lastErr||new Error('createQris gagal');
+    throw lastErr||new Error('Semua endpoint gateway gagal');
   },
   async checkStatus(txId){
-    const tries=[['/status',{id:String(txId)}],['/qris/status',{id:String(txId)}],['/payment/status',{id:String(txId)}]];
+    const paths=['/status','/qris/status','/payment/status','/transaction/status'];
     let lastErr;
-    for(const [p,body] of tries){
+    for(const p of paths){
       try{
-        const r=await this._post(p,body);
+        const r=await this._post(p,{id:String(txId)});
         const d=r?.data||r?.result||r||{};
         const s=String(d.status??d.payment_status??d.state??'').toLowerCase();
-        if(['paid','success','settlement','berhasil','confirmed'].includes(s))return'paid';
-        if(['expired','kadaluarsa'].includes(s))return'expired';
-        if(['failed','gagal','denied','canceled','cancelled'].includes(s))return'failed';
-        return'pending';
+        if(['paid','success','settlement','berhasil','confirmed','completed'].includes(s))return 'paid';
+        if(['expired','kadaluarsa'].includes(s))return 'expired';
+        if(['failed','gagal','denied','canceled','cancelled'].includes(s))return 'failed';
+        return 'pending';
       }catch(e){lastErr=e}
     }
-    throw lastErr||new Error('checkStatus gagal');
+    throw lastErr||new Error('Cek status gagal');
   }
 };
 
-/* ═══════════════ STATE ═══════════════ */
-const state={
-  session:null,adminHash:null,currentPage:'home',
-  currentDeposit:null,currentAutoDeposit:null,
-  balanceTimer:null,depositTimer:null,autoPollTimer:null,otpPollTimer:null,adminPollTimer:null,adminOffset:0,
-  loginAttempts:[],historyTab:'deposits',depositMode:'manual',
-  nokos:{server:'s1',step:'country',country:null,service:null,product:null,
-    countriesCache:{},servicesCache:{},productsCache:{}}
-};
+/* ═══════════════════════════════════════════════════════════
+   STATE
+   ═══════════════════════════════════════════════════════════ */
+const state={session:null,adminHash:null,currentPage:'home',currentDeposit:null,currentAutoDeposit:null,balanceTimer:null,depositTimer:null,autoPollTimer:null,otpPollTimer:null,adminPollTimer:null,adminOffset:0,loginAttempts:[],historyTab:'deposits',depositMode:'manual',nokos:{server:'s1',step:'country',country:null,service:null,product:null,countriesCache:{},servicesCache:{},productsCache:{}}};
 const LS_SESSION='zyanhub_session';
 const SERVERS=['s1','s2','s3','s4','s5','s6','s7','app'];
 const saveSession=s=>{try{localStorage.setItem(LS_SESSION,JSON.stringify(s))}catch{}};
 const loadSession=()=>{try{const r=localStorage.getItem(LS_SESSION);if(!r)return null;const s=JSON.parse(r);return(!s?.username||!s?.hash||!s?.expiry||Date.now()>s.expiry)?null:s}catch{return null}};
 const clearSession=()=>{try{localStorage.removeItem(LS_SESSION)}catch{}};
 
-/* ═══════════════ AUTH ═══════════════ */
+/* ═══════════════════════════════════════════════════════════
+   AUTH
+   ═══════════════════════════════════════════════════════════ */
 const URE=/^[a-z0-9_]{4,20}$/;
 function rateOk(){const n=Date.now();state.loginAttempts=state.loginAttempts.filter(t=>n-t<300000);return state.loginAttempts.length<5}
 async function doLogin(u,p){
@@ -414,12 +1473,21 @@ async function doRegister(u,p,p2){
 function doLogout(){clearSession();state.session=null;state.currentDeposit=null;state.currentAutoDeposit=null;stopAll();renderAuthUI();navigate('home');toast('Keluar','info')}
 function stopAll(){[state.balanceTimer,state.depositTimer,state.autoPollTimer,state.otpPollTimer,state.adminPollTimer].forEach(t=>t&&clearInterval(t));state.balanceTimer=state.depositTimer=state.autoPollTimer=state.otpPollTimer=state.adminPollTimer=null}
 
-/* ═══════════════ UI ═══════════════ */
+/* ═══════════════════════════════════════════════════════════
+   UI STATE
+   ═══════════════════════════════════════════════════════════ */
 function renderAuthUI(){
   const L=!!state.session;
   $('#topbar-user').style.display=L?'flex':'none';$('#topbar-guest').style.display=L?'none':'block';
   $('#home-guest').style.display=L?'none':'grid';$('#home-user').style.display=L?'block':'none';
-  if(L){$('#balance-text').textContent=rupiah(state.session.balance);$('#uid-text').textContent=state.session.user_code;$('#home-username').textContent=state.session.username;const nb=$('#nokos-balance-banner');if(nb)nb.style.display='flex';const nv=$('#nokos-balance-val');if(nv)nv.textContent=rupiah(state.session.balance);startBalanceRefresh()}else stopBalanceRefresh();
+  if(L){
+    $('#balance-text').textContent=rupiah(state.session.balance);
+    $('#uid-text').textContent=state.session.user_code;
+    $('#home-username').textContent=state.session.username;
+    const nb=$('#nokos-balance-banner');if(nb)nb.style.display='flex';
+    const nv=$('#nokos-balance-val');if(nv)nv.textContent=rupiah(state.session.balance);
+    startBalanceRefresh();
+  } else stopBalanceRefresh();
 }
 document.addEventListener('click',e=>{const b=$('#uid-btn');if(b&&b.contains(e.target)&&state.session?.user_code)navigator.clipboard.writeText(state.session.user_code).then(()=>toast('User ID disalin','success')).catch(()=>toast('Gagal','error'))});
 function startBalanceRefresh(){stopBalanceRefresh();state.balanceTimer=setInterval(()=>refreshBalance(false),20000)}
@@ -434,7 +1502,9 @@ async function refreshBalance(silent){
   }catch{}
 }
 
-/* ═══════════════ ROUTER ═══════════════ */
+/* ═══════════════════════════════════════════════════════════
+   ROUTER
+   ═══════════════════════════════════════════════════════════ */
 function navigate(page){
   if(page!=='home'&&page!=='admin'&&!state.session)page='home';
   state.currentPage=page;
@@ -451,7 +1521,9 @@ function navigate(page){
 }
 window.addEventListener('hashchange',()=>navigate((location.hash||'').replace('#','')||'home'));
 
-/* ═══════════════ MASTHEAD / ANNOUNCEMENT ═══════════════ */
+/* ═══════════════════════════════════════════════════════════
+   MASTHEAD + ANNOUNCEMENT
+   ═══════════════════════════════════════════════════════════ */
 function renderMasthead(){
   const n=new Date(),hari=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][n.getDay()],bl=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][n.getMonth()];
   $('#today-date').textContent=hari+', '+n.getDate()+' '+bl+' '+n.getFullYear();
@@ -461,7 +1533,9 @@ async function loadAnnouncement(){
   try{const r=await rpc('get_announcement',{});const box=$('#announcement-box');if(r&&typeof r==='string'&&r.trim()){$('#announcement-text').textContent=r.trim();box.style.display='block'}else box.style.display='none'}catch{}
 }
 
-/* ═══════════════ DEPOSIT ═══════════════ */
+/* ═══════════════════════════════════════════════════════════
+   DEPOSIT
+   ═══════════════════════════════════════════════════════════ */
 function renderDepositChips(containerId,customId){
   const c=$(containerId);c.innerHTML='';
   CONFIG.DEPOSIT_PRESETS.forEach(v=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=rupiah(v);b.addEventListener('click',()=>{$$('.chip',c).forEach(x=>x.classList.remove('active'));b.classList.add('active');$(customId).value=''});c.appendChild(b)});
@@ -491,15 +1565,12 @@ function renderActiveDeposit(dep){
   const box=$('#deposit-active');box.style.display='block';$('#deposit-form-card').style.display='none';
   const badge={pending:'<span class="badge pending">Menunggu</span>',checking:'<span class="badge checking">Diperiksa</span>',approved:'<span class="badge success">Berhasil</span>',rejected:'<span class="badge rejected">Ditolak</span>',expired:'<span class="badge expired">Kedaluwarsa</span>'}[dep.status]||'<span class="badge pending">'+esc(dep.status)+'</span>';
   box.innerHTML='';const card=document.createElement('div');card.className='card';
-  card.innerHTML=`<div class="flex" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 class="mt-0 mb-0">Deposit #${esc(dep.id)}</h3>${badge}</div>
+  card.innerHTML=`<div class="flex" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px"><h3 class="mt-0 mb-0">Deposit #${esc(dep.id)}</h3>${badge}</div>
     <div class="total-box"><div class="label">TOTAL BAYAR</div><div class="amount">${rupiah(dep.total)}</div><div class="detail">Nominal ${rupiah(dep.amount)} + kode unik ${dep.unique_code}</div></div>
-    <div class="qris-wrap"><img src="${esc(CONFIG.QRIS_IMAGE)}" alt="QRIS"><p class="muted" style="margin-top:10px">Transfer HARUS persis: <strong>${rupiah(dep.total)}</strong></p></div>
-    <p class="muted">Batas: <span id="dep-cd">—</span></p>
-    <div id="dep-proof-area">${dep.has_proof?'<p><span class="badge checking">Bukti terkirim</span></p>':`<label>Unggah bukti<input type="file" id="dep-proof-input" accept="image/*"></label><button class="btn block" id="dep-proof-btn">Kirim Bukti</button>`}</div>
-    <button class="btn secondary small" id="dep-new" style="margin-top:14px">Buat Baru</button>`;
+    <div class="qris-wrap"><img src="${esc(CONFIG.QRIS_IMAGE)}" alt="QRIS"><p class="muted" style="margin-top:12px">Transfer HARUS persis: <strong>${rupiah(dep.total)}</strong></p></div>
+    <div id="dep-proof-area">${dep.has_proof?'<p class="center"><span class="badge checking">Bukti terkirim</span></p>':`<label>Unggah bukti transfer (image/*)<input type="file" id="dep-proof-input" accept="image/*"></label><button class="btn block" id="dep-proof-btn">Kirim Bukti</button>`}</div>
+    <button class="btn secondary small" id="dep-new" style="margin-top:16px">Buat Baru</button>`;
   box.appendChild(card);
-  const target=new Date(dep.expires_at).getTime();
-  (function tick(){const el=$('#dep-cd',card);if(!el)return;const r=Math.max(0,target-Date.now());if(r<=0){el.textContent='Kedaluwarsa';return}el.textContent=Math.floor(r/60000)+':'+String(Math.floor(r%60000/1000)).padStart(2,'0');setTimeout(tick,1000)})();
   const btn=$('#dep-proof-btn',card);
   if(btn)btn.addEventListener('click',async()=>{const f=$('#dep-proof-input',card).files?.[0];if(!f)return toast('Pilih gambar','error');setBtnLoading(btn,true,'Mengirim…');try{await handleProof(f);dep.has_proof=true;renderActiveDeposit(dep)}catch(e){toast('Gagal: '+e.message,'error');setBtnLoading(btn,false)}});
   const nb=$('#dep-new',card);if(nb)nb.addEventListener('click',()=>{state.currentDeposit=null;$('#deposit-active').style.display='none';$('#deposit-form-card').style.display='block';stopDepositRefresh()});
@@ -513,8 +1584,7 @@ async function handleProof(file){
   await tgSendPhoto(blob,cap);
   const ok=await rpc('mark_proof',{p_u:state.session.username,p_h:state.session.hash,p_id:dep.id});
   if(!ok)throw new Error('mark_proof gagal');
-  dep.status='checking';dep.has_proof=true;toast('Bukti terkirim','success');
-  tgSendMessage('📸 <b>BUKTI</b>\n#'+dep.id+'\n'+esc(state.session.username)+'\nTOTAL '+rupiah(dep.total)+'\n#admin');
+  dep.status='checking';dep.has_proof=true;toast('Bukti terkirim, menunggu verifikasi','success');
 }
 function startDepositRefresh(){stopDepositRefresh();state.depositTimer=setInterval(refreshActiveDeposit,15000)}
 function stopDepositRefresh(){if(state.depositTimer){clearInterval(state.depositTimer);state.depositTimer=null}}
@@ -529,24 +1599,30 @@ async function refreshActiveDeposit(){
 async function createDepositAuto(amount){
   if(!state.session)return toast('Login dulu','error');
   if(!amount||Number(amount)<CONFIG.DEPOSIT_MIN)return toast('Min '+rupiah(CONFIG.DEPOSIT_MIN),'error');
-  let dep;try{dep=await rpc('create_deposit',{p_u:state.session.username,p_h:state.session.hash,p_amount:Number(amount)})}catch(e){return toast('Gagal: '+e.message,'error')}
+  const tempRef='TRX-'+Date.now()+'-'+(state.session.user_code||'USR');
+  let pay;try{pay=await PaymentAPI.createQris(amount,tempRef,state.session.username)}catch(e){return toast('Gagal QRIS: '+e.message,'error')}
+  let dep;try{dep=await rpc('create_deposit',{p_u:state.session.username,p_h:state.session.hash,p_amount:Number(amount)})}catch(e){return toast('QRIS jadi tapi gagal catat deposit: '+e.message,'error')}
   if(!dep?.id)return toast('Gagal buat deposit','error');
-  let pay;try{pay=await PaymentAPI.createQris(amount,dep.id,state.session.username)}catch(e){return toast('Gagal QRIS: '+e.message,'error')}
-  state.currentAutoDeposit={id:dep.id,amount:Number(amount),total:Number(pay.total||amount),expires_at:pay.expires_at||new Date(Date.now()+1800000).toISOString(),status:'pending',pay_id:pay.id,pay_qr:pay.qr_url};
+  state.currentAutoDeposit={id:dep.id,amount:Number(amount),total:Number(pay.total||amount),expires_at:pay.expires_at||new Date(Date.now()+1800000).toISOString(),status:'pending',pay_id:pay.id,pay_qr:pay.qr_url,tempRef};
   renderAutoDeposit(state.currentAutoDeposit);startAutoPoll(state.currentAutoDeposit.id,pay.id);toast('QRIS dibuat '+rupiah(pay.total||amount),'success');
 }
 function renderAutoDeposit(dep){
   const box=$('#deposit-auto-active');box.style.display='block';$('#deposit-auto-form').style.display='none';
   const badge={pending:'<span class="badge pending">Menunggu</span>',paid:'<span class="badge success">Dibayar</span>',expired:'<span class="badge expired">Kedaluwarsa</span>'}[dep.status]||'<span class="badge pending">'+esc(dep.status)+'</span>';
   box.innerHTML='';const card=document.createElement('div');card.className='card';
-  card.innerHTML=`<div class="flex" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 class="mt-0 mb-0">Deposit #${esc(dep.id)}</h3>${badge}</div>
+  if(!dep.pay_qr){
+    card.innerHTML=`<h3 class="mt-0">Deposit #${esc(dep.id)}</h3><div class="empty-state"><div class="icon">⚠️</div><div class="title">QR tidak tersedia</div><div class="desc">Provider tidak mengembalikan QR URL. Gunakan <strong>QRIS Manual</strong>.</div><div class="actions"><button class="btn small secondary" id="auto-back">Kembali</button></div></div>`;
+    box.appendChild(card);
+    $('#auto-back',card)?.addEventListener('click',()=>{state.currentAutoDeposit=null;$('#deposit-auto-active').style.display='none';$('#deposit-auto-form').style.display='block';stopAutoPoll()});
+    return;
+  }
+  card.innerHTML=`<div class="flex" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px"><h3 class="mt-0 mb-0">Deposit #${esc(dep.id)}</h3>${badge}</div>
     <div class="total-box"><div class="label">TOTAL</div><div class="amount">${rupiah(dep.total)}</div></div>
-    <div class="qris-wrap">${dep.pay_qr?`<img src="${esc(dep.pay_qr)}" alt="QRIS">`:`<div class="center" style="padding:20px"><div class="spinner lg"></div><p class="muted">Menunggu QRIS…</p></div>`}
-    <p class="muted" style="margin-top:10px">Bayar <strong>${rupiah(dep.total)}</strong>. Saldo otomatis setelah terkonfirmasi.</p></div>
+    <div class="qris-wrap"><img src="${esc(dep.pay_qr)}" alt="QRIS"><p class="muted" style="margin-top:12px">Bayar <strong>${rupiah(dep.total)}</strong>. Saldo otomatis setelah terkonfirmasi.</p></div>
     <p class="center muted"><span class="spinner"></span> Memeriksa pembayaran…</p>
-    <button class="btn secondary small" id="auto-new" style="margin-top:14px">Buat Baru</button>`;
+    <button class="btn secondary small" id="auto-new" style="margin-top:16px">Buat Baru</button>`;
   box.appendChild(card);
-  const nb=$('#auto-new',card);if(nb)nb.addEventListener('click',()=>{state.currentAutoDeposit=null;$('#deposit-auto-active').style.display='none';$('#deposit-auto-form').style.display='block';stopAutoPoll()});
+  $('#auto-new',card)?.addEventListener('click',()=>{state.currentAutoDeposit=null;$('#deposit-auto-active').style.display='none';$('#deposit-auto-form').style.display='block';stopAutoPoll()});
 }
 function startAutoPoll(depId,payId){
   stopAutoPoll();let attempts=0;
@@ -561,12 +1637,14 @@ function startAutoPoll(depId,payId){
         state.currentAutoDeposit.status=s;renderAutoDeposit(state.currentAutoDeposit);stopAutoPoll();toast('QRIS '+s,'error');
       }
     }catch{}
-    if(attempts>112)stopAutoPoll(); // ~15 menit
+    if(attempts>112)stopAutoPoll();
   },8000);
 }
 function stopAutoPoll(){if(state.autoPollTimer){clearInterval(state.autoPollTimer);state.autoPollTimer=null}}
 
-/* ═══════════════ VOUCHER / PASSWORD ═══════════════ */
+/* ═══════════════════════════════════════════════════════════
+   VOUCHER / PASSWORD
+   ═══════════════════════════════════════════════════════════ */
 async function redeemVoucher(code){
   if(!state.session)return toast('Login dulu','error');code=(code||'').trim().toUpperCase();if(!code)return toast('Isi kode','error');
   try{const r=await rpc('redeem_voucher',{p_u:state.session.username,p_h:state.session.hash,p_code:code});
@@ -581,7 +1659,9 @@ async function changePassword(oldPw,newPw,newPw2){
   try{const ok=await rpc('change_password',{p_u:state.session.username,p_h:state.session.hash,p_new_h:nh});if(ok){state.session.hash=nh;saveSession(state.session);toast('Password diubah','success')}else toast('Gagal','error')}catch(e){toast('Gagal: '+e.message,'error')}
 }
 
-/* ═══════════════ HISTORY ═══════════════ */
+/* ═══════════════════════════════════════════════════════════
+   HISTORY
+   ═══════════════════════════════════════════════════════════ */
 async function loadHistory(){
   if(!state.session){$('#history-body').innerHTML='<p class="muted">Login dulu.</p>';return}
   const tab=state.historyTab,body=$('#history-body');body.innerHTML='<p class="muted">Memuat…</p>';
@@ -589,10 +1669,10 @@ async function loadHistory(){
 }
 function statusBadge(s){const m={pending:'pending',menunggu:'pending',checking:'checking',approved:'approved',success:'success',done:'done',rejected:'rejected',failed:'failed',expired:'expired',cancelled:'cancelled',waiting_otp:'checking'};return '<span class="badge '+(m[String(s||'').toLowerCase()]||'pending')+'">'+esc(s||'-')+'</span>'}
 function renderHistory(tab,rows){
-  const b=$('#history-body');if(!rows.length)return b.innerHTML='<p class="muted">Belum ada.</p>';
+  const b=$('#history-body');if(!rows.length)return b.innerHTML='<div class="empty-state"><div class="icon">📭</div><div class="title">Belum ada</div><div class="desc">Data akan muncul di sini.</div></div>';
   b.innerHTML=rows.map(r=>{
     if(tab==='deposits')return `<div class="row-item"><div><div><strong>#${esc(r.id)}</strong> ${statusBadge(r.status)}</div><div class="meta">${fmtDate(r.created_at||r.expires_at)}</div></div><div class="right">${rupiah(r.total||r.amount||0)}</div></div>`;
-    if(tab==='log'){const a=Number(r.amount||0);return `<div class="row-item"><div><div>${esc(r.reason||r.note||'Transaksi')}</div><div class="meta">${fmtDate(r.created_at)}</div></div><div class="right">${a>=0?'+':''}${rupiah(a)}</div></div>`}
+    if(tab==='log'){const a=Number(r.amount||0);return `<div class="row-item"><div><div>${esc(r.reason||r.note||'Transaksi')}</div><div class="meta">${fmtDate(r.created_at)}</div></div><div class="right" style="color:${a>=0?'var(--mint-deep)':'var(--coral-deep)'}">${a>=0?'+':''}${rupiah(a)}</div></div>`}
     return `<div class="row-item"><div><div><strong>#${esc(r.id)}</strong> ${statusBadge(r.status)}</div><div class="meta">${esc(r.type||'')} · ${esc(r.item||'-')} · ${esc(r.server||'-')}</div>${r.number?'<div class="meta mono">'+esc(r.number)+'</div>':''}${r.otp?'<div class="meta">OTP: <strong>'+esc(r.otp)+'</strong></div>':''}</div><div class="right">${rupiah(r.price||0)}</div></div>`;
   }).join('');
 }
@@ -620,10 +1700,15 @@ function updateBreadcrumb(){
   if(n.country){bc.style.display='inline';bc.textContent='🌍 '+n.country.name;bc.onclick=()=>{n.step='country';n.country=null;n.service=null;updateBreadcrumb();nokosShowStep('country')}}else bc.style.display='none';
   if(n.service){s2.style.display='inline';bs.style.display='inline';bs.textContent='📱 '+n.service.name;bs.onclick=()=>{n.step='service';n.service=null;updateBreadcrumb();nokosShowStep('service');nokosLoadServices(n.server,n.country.id)}}else{bs.style.display='none';s2.style.display='none'}
 }
-function nokosShowStep(step){state.nokos.step=step;['country','service','product'].forEach(s=>$('#step-'+s).classList.toggle('active',s===step));}
+function nokosShowStep(step){
+  state.nokos.step=step;
+  ['country','service','product'].forEach(s=>$('#step-'+s).classList.toggle('active',s===step));
+  const order=['country','service','product'],idx=order.indexOf(step);
+  $$('#wizard-progress .step-dot').forEach((d,i)=>{d.classList.toggle('active',i===idx);d.classList.toggle('done',i<idx)});
+}
 
 async function nokosLoadCountries(server){
-  const box=$('#countries-list');box.innerHTML='<div class="center muted" style="padding:20px"><div class="spinner"></div> Memuat negara…</div>';
+  const box=$('#countries-list');box.innerHTML='<div class="center muted" style="padding:24px"><div class="spinner"></div> Memuat negara…</div>';
   if(state.nokos.countriesCache[server]){renderCountries(state.nokos.countriesCache[server]);return}
   try{const arr=await NokosAPI.listCountries(server);state.nokos.countriesCache[server]=arr;renderCountries(arr)}
   catch(e){box.innerHTML=`<div class="empty-state"><div class="icon">⚠️</div><div class="title">Gagal</div><div class="desc">${esc(e.message)}</div><div class="actions"><button class="btn small" id="retry-countries">Coba Lagi</button></div></div>`;$('#retry-countries')?.addEventListener('click',()=>{delete state.nokos.countriesCache[server];nokosLoadCountries(server)})}
@@ -631,8 +1716,8 @@ async function nokosLoadCountries(server){
 function renderCountries(arr){
   const box=$('#countries-list');const q=($('#country-search')?.value||'').toLowerCase().trim();
   let list=arr.slice();if(q)list=list.filter(c=>String(c.name||'').toLowerCase().includes(q)||String(c.code||'').toLowerCase().includes(q));
-  if(!list.length){box.innerHTML='<div class="empty-state"><div class="icon">🔍</div><div class="title">'+(q?'Tidak ada':'Kosong')+'</div></div>';return}
-  box.innerHTML='<div class="grid-2">'+list.map(c=>`<div class="pick-card" data-country="${esc(c.id)}" data-name="${esc(c.name)}"><div class="flag">${esc(c.flag||c.code||'🌐')}</div><div class="info"><div class="name">${esc(c.name)}</div><div class="sub">${esc(c.code||c.id)}</div></div><div style="color:var(--yellow-deep);font-weight:900">›</div></div>`).join('')+'</div>';
+  if(!list.length){box.innerHTML='<div class="empty-state"><div class="icon">🔍</div><div class="title">'+(q?'Tidak ada hasil':'Kosong')+'</div></div>';return}
+  box.innerHTML='<div class="grid-2">'+list.map(c=>`<div class="pick-card" data-country="${esc(c.id)}" data-name="${esc(c.name)}"><div class="flag">${esc(c.flag||c.code||'🌐')}</div><div class="info"><div class="name">${esc(c.name)}</div><div class="sub">${esc(c.code||c.id)}</div></div><div class="arrow">›</div></div>`).join('')+'</div>';
   $$('[data-country]',box).forEach(el=>el.addEventListener('click',()=>nokosSelectCountry({id:el.dataset.country,name:el.dataset.name})));
 }
 async function nokosSelectCountry(country){
@@ -640,7 +1725,7 @@ async function nokosSelectCountry(country){
   await nokosLoadServices(state.nokos.server,country.id);
 }
 async function nokosLoadServices(server,countryId){
-  const box=$('#services-list');box.innerHTML='<div class="center muted" style="padding:20px"><div class="spinner"></div> Memuat layanan…</div>';
+  const box=$('#services-list');box.innerHTML='<div class="center muted" style="padding:24px"><div class="spinner"></div> Memuat layanan…</div>';
   const key=server+'::'+countryId;
   if(state.nokos.servicesCache[key]){renderServices(state.nokos.servicesCache[key]);return}
   try{const arr=await NokosAPI.listServices(server,countryId);state.nokos.servicesCache[key]=arr;renderServices(arr)}
@@ -649,14 +1734,14 @@ async function nokosLoadServices(server,countryId){
 function renderServices(arr){
   const box=$('#services-list');const q=($('#service-search')?.value||'').toLowerCase().trim();
   let list=arr.slice();if(q)list=list.filter(s=>String(s.name||'').toLowerCase().includes(q));
-  if(!list.length){box.innerHTML='<div class="empty-state"><div class="icon">🔍</div><div class="title">'+(q?'Tidak ada':'Kosong')+'</div></div>';return}
+  if(!list.length){box.innerHTML='<div class="empty-state"><div class="icon">🔍</div><div class="title">'+(q?'Tidak ada hasil':'Kosong')+'</div></div>';return}
   const mk=1+(CONFIG.MARKUP_PERCENT||0)/100;
-  box.innerHTML='<div class="grid-2">'+list.map(s=>{const p=Math.round((Number(s.price)||0)*mk);return `<div class="pick-card" data-service="${esc(s.id)}" data-name="${esc(s.name)}"><div class="flag">📱</div><div class="info"><div class="name">${esc(s.name)}</div><div class="sub">${s.stock!=null?'Stok '+esc(s.stock)+' · ':''}Mulai ${rupiah(p)}</div></div><div style="color:var(--yellow-deep);font-weight:900">›</div></div>`}).join('')+'</div>';
-  $$('[data-service]',box).forEach(el=>el.addEventListener('click',()=>nokosSelectService({id:el.dataset.service,name:el.dataset.name,price:Number(el.dataset.price)})));
+  box.innerHTML='<div class="grid-2">'+list.map(s=>{const p=Math.round((Number(s.price)||0)*mk);return `<div class="pick-card" data-service="${esc(s.id)}" data-name="${esc(s.name)}"><div class="flag">📱</div><div class="info"><div class="name">${esc(s.name)}</div><div class="sub">${s.stock!=null?'Stok '+esc(s.stock)+' · ':''}Mulai ${rupiah(p)}</div></div><div class="arrow">›</div></div>`}).join('')+'</div>';
+  $$('[data-service]',box).forEach(el=>el.addEventListener('click',()=>nokosSelectService({id:el.dataset.service,name:el.dataset.name})));
 }
 async function nokosSelectService(service){state.nokos.service=service;updateBreadcrumb();nokosShowStep('product');await nokosLoadProducts(state.nokos.server,service.id,state.nokos.country.id);}
 async function nokosLoadProducts(server,serviceId,countryId){
-  const box=$('#products-list');box.innerHTML='<div class="center muted" style="padding:20px"><div class="spinner"></div> Memuat varian…</div>';
+  const box=$('#products-list');box.innerHTML='<div class="center muted" style="padding:24px"><div class="spinner"></div> Memuat varian…</div>';
   $('#product-subtitle').innerHTML=`<strong>${esc(state.nokos.service.name)}</strong> · ${esc(state.nokos.country.name)}`;
   const key=server+'::'+serviceId+'::'+countryId;
   if(state.nokos.productsCache[key]){renderProducts(state.nokos.productsCache[key]);return}
@@ -675,7 +1760,21 @@ function renderProducts(arr){
 }
 function nokosConfirmBuy(product,price){
   const n=state.nokos,balance=Number(state.session?.balance||0),enough=balance>=price;
-  showModal(`<h3 class="mt-0">Konfirmasi</h3><div style="padding:14px;background:var(--paper-2);border-radius:10px;margin-bottom:14px"><div style="font-size:12px;opacity:.7">${esc(n.server)} · ${esc(n.country.name)} · ${esc(n.service.name)}</div><div style="font-weight:800">${esc(product.name)}</div></div><div class="total-box" style="margin:10px 0"><div class="label">TOTAL</div><div class="amount">${rupiah(price)}</div></div><div class="flex" style="justify-content:space-between;padding:10px;background:${enough?'var(--paper-2)':'#ffe0e3'};border-radius:8px;margin-bottom:14px"><span>Saldo kamu</span><strong>${rupiah(balance)}</strong></div>${enough?'':'<p class="muted">⚠️ Saldo tidak cukup.</p>'}<div class="flex gap-2 wrap">${enough?'<button class="btn" id="buy-confirm" style="flex:1">🛒 Beli</button>':'<button class="btn" id="buy-dep" style="flex:1">+ Deposit</button>'}<button class="btn secondary" id="buy-cancel" style="flex:1">Batal</button></div>`);
+  showModal(`<h3 class="mt-0">Konfirmasi Pembelian</h3>
+    <div style="padding:16px;background:var(--paper-light);border:var(--border);border-radius:var(--radius-md);margin-bottom:16px">
+      <div style="font-size:11px;color:var(--ink-mute);letter-spacing:1.5px;font-weight:800;text-transform:uppercase;margin-bottom:6px">Detail</div>
+      <div style="font-weight:800;margin-bottom:4px">${esc(n.server)} · ${esc(n.country.name)} · ${esc(n.service.name)}</div>
+      <div style="font-size:13px;color:var(--ink-mute)">${esc(product.name)}</div>
+    </div>
+    <div class="total-box"><div class="label">TOTAL</div><div class="amount">${rupiah(price)}</div></div>
+    <div class="flex" style="justify-content:space-between;padding:14px;background:${enough?'var(--paper-light)':'#ffe0d3'};border:var(--border);border-radius:var(--radius-md);margin-bottom:18px;font-weight:700">
+      <span>Saldo kamu</span><strong>${rupiah(balance)}</strong>
+    </div>
+    ${enough?'':'<p class="muted" style="color:var(--coral-deep)">⚠️ Saldo tidak cukup. Deposit dulu.</p>'}
+    <div class="flex gap-2 wrap">
+      ${enough?'<button class="btn" id="buy-confirm" style="flex:1">🛒 Beli Sekarang</button>':'<button class="btn" id="buy-dep" style="flex:1">+ Deposit</button>'}
+      <button class="btn secondary" id="buy-cancel" style="flex:1">Batal</button>
+    </div>`);
   $('#buy-cancel').addEventListener('click',hideModal);
   if(!enough){$('#buy-dep').addEventListener('click',()=>{hideModal();navigate('deposit')});return}
   $('#buy-confirm').addEventListener('click',()=>{hideModal();doBuy(product,price)});
@@ -687,7 +1786,7 @@ async function doBuy(product,price){
   try{orderId=await rpc('create_order',{p_u:state.session.username,p_h:state.session.hash,p_type:'nokos',p_item:itemLabel,p_server:server,p_price:price})}catch(e){return toast('Gagal: '+e.message,'error')}
   if(orderId===-1||orderId==null)return toast('Saldo kurang','error');
   refreshBalance(true);
-  showModal('<h3 class="mt-0">Memproses…</h3><div class="center" style="padding:30px"><div class="spinner lg"></div><p class="muted" style="margin-top:12px">Membeli nomor…</p></div>');
+  showModal('<h3 class="mt-0">Memproses…</h3><div class="center" style="padding:40px"><div class="spinner lg"></div><p class="muted" style="margin-top:16px">Membeli nomor dari provider…</p></div>');
   let buy;
   try{buy=await NokosAPI.buy(server,product.id)}
   catch(e){console.error('buy',e);return failOrder(orderId,'Provider gagal: '+e.message)}
@@ -699,18 +1798,27 @@ async function doBuy(product,price){
   toast('Nomor didapat!','success');
 }
 async function failOrder(id,msg){
-  try{await rpc('update_order',{p_u:state.session.username,p_h:state.session.hash,p_id:id,p_status:'failed',p_ref:'',p_number:'',p_otp:''});await rpc('refund_order',{p_u:state.session.username,p_h:state.session.hash,p_id:id})}catch{}
-  refreshBalance(true);toast(msg||'Gagal, saldo dikembalikan','error');hideModal();
+  let saldo=null;
+  try{saldo=await rpc('refund_order',{p_u:state.session.username,p_h:state.session.hash,p_id:id})}catch(e){console.error('refund failed',e)}
+  try{await rpc('update_order',{p_u:state.session.username,p_h:state.session.hash,p_id:id,p_status:'failed',p_ref:'',p_number:'',p_otp:''})}catch(e){console.error('update failed',e)}
+  if(typeof saldo==='number'&&saldo>=0){
+    state.session.balance=saldo;saveSession(state.session);
+    $('#balance-text').textContent=rupiah(saldo);
+    const nv=$('#nokos-balance-val');if(nv)nv.textContent=rupiah(saldo);
+  }
+  refreshBalance(true);
+  toast((msg?'Gagal: '+msg+' — ':'')+'saldo dikembalikan','error');
+  hideModal();
 }
 function showOrderModal(id,server,accountID,number,otp){
   const hasOtp=!!otp;
-  showModal(`<h3 class="mt-0">Pesanan #${esc(id)}</h3><p class="muted">Server: ${esc(server)}</p>
-    <div style="font-size:12px;font-weight:800;letter-spacing:1px">NOMOR</div>
+  showModal(`<h3 class="mt-0">Pesanan #${esc(id)}</h3><p class="muted" style="margin-bottom:16px">Server: ${esc(server)}</p>
+    <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;margin-bottom:4px;color:var(--ink-mute)">NOMOR</div>
     <div class="order-number" id="om-num">${esc(number)}</div>
-    <button class="btn secondary small" id="om-cp-num" style="width:100%;margin-bottom:14px">📋 Salin Nomor</button>
-    <div style="font-size:12px;font-weight:800;letter-spacing:1px">KODE OTP</div>
+    <button class="btn secondary small" id="om-cp-num" style="width:100%;margin-bottom:18px">📋 Salin Nomor</button>
+    <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;margin-bottom:4px;color:var(--ink-mute)">KODE OTP</div>
     <div class="order-otp ${hasOtp?'success':'waiting'}" id="om-otp">${hasOtp?esc(otp):'<div class="spinner"></div> Menunggu OTP…'}</div>
-    <button class="btn secondary small" id="om-cp-otp" ${hasOtp?'':'disabled'} style="width:100%;margin-bottom:14px">📋 Salin OTP</button>
+    <button class="btn secondary small" id="om-cp-otp" ${hasOtp?'':'disabled'} style="width:100%;margin-bottom:16px">📋 Salin OTP</button>
     <p class="muted center" style="font-size:12px">${hasOtp?'OTP sudah masuk.':'Polling tiap 5 detik. Jangan tutup halaman.'}</p>
     <div class="flex gap-2 wrap">
       ${hasOtp?'':'<button class="btn danger" id="om-cancel" style="flex:1">Batalkan</button>'}
@@ -720,15 +1828,19 @@ function showOrderModal(id,server,accountID,number,otp){
   $('#om-close')?.addEventListener('click',hideModal);
   if(hasOtp)$('#om-cp-otp')?.addEventListener('click',()=>navigator.clipboard.writeText(otp).then(()=>toast('OTP disalin','success')));
   $('#om-cancel')?.addEventListener('click',async()=>{
-    if(!confirm('Batalkan? Saldo dikembalikan.'))return;
+    if(!confirm('Batalkan? Saldo akan dikembalikan.'))return;
     const btn=$('#om-cancel');setBtnLoading(btn,true,'…');
     try{
       const ok=await NokosAPI.cancel(server,accountID);
       if(!ok){setBtnLoading(btn,false);return toast('Provider menolak pembatalan','error')}
-      await rpc('update_order',{p_u:state.session.username,p_h:state.session.hash,p_id:id,p_status:'cancelled',p_ref:String(accountID),p_number:String(number),p_otp:''});
       const saldo=await rpc('refund_order',{p_u:state.session.username,p_h:state.session.hash,p_id:id});
-      if(typeof saldo==='number'&&saldo>=0){state.session.balance=saldo;saveSession(state.session);$('#balance-text').textContent=rupiah(saldo)}
-      stopOtpPoll();toast('Dibatalkan, saldo kembali','success');hideModal();
+      await rpc('update_order',{p_u:state.session.username,p_h:state.session.hash,p_id:id,p_status:'cancelled',p_ref:String(accountID),p_number:String(number),p_otp:''});
+      if(typeof saldo==='number'&&saldo>=0){
+        state.session.balance=saldo;saveSession(state.session);
+        $('#balance-text').textContent=rupiah(saldo);
+        const nv=$('#nokos-balance-val');if(nv)nv.textContent=rupiah(saldo);
+      }
+      stopOtpPoll();toast('Dibatalkan, saldo kembali: '+rupiah(saldo||0),'success');hideModal();
     }catch(e){setBtnLoading(btn,false);toast('Gagal: '+e.message,'error')}
   });
 }
@@ -748,15 +1860,24 @@ function startOtpPoll(orderId,server,accountID,number){
         stopOtpPoll();toast('Pesanan '+r.status,'error');
       }
     }catch(e){console.warn('poll otp',e)}
-    if(attempts>36)stopOtpPoll(); // ~3 menit
+    if(attempts>36){
+      stopOtpPoll();
+      const el=$('#om-otp');
+      if(el&&el.classList.contains('waiting')){
+        el.classList.remove('waiting');
+        el.innerHTML='<div style="font-size:12px;color:var(--ink-mute);text-align:center;padding:8px">OTP belum masuk dalam 3 menit<br><small>Klik <b>Batalkan</b> untuk refund, atau tunggu s/d 20 menit</small></div>';
+      }
+    }
   },5000);
 }
 function stopOtpPoll(){if(state.otpPollTimer){clearInterval(state.otpPollTimer);state.otpPollTimer=null}}
 
-/* ═══════════════ PREMIUM ═══════════════ */
+/* ═══════════════════════════════════════════════════════════
+   PREMIUM
+   ═══════════════════════════════════════════════════════════ */
 function renderPremiumPage(){
-  const b=$('#premium-list');if(!CONFIG.PREMIUM_PRODUCTS?.length){b.innerHTML='<div class="card"><p class="muted">Belum ada.</p></div>';return}
-  b.innerHTML=CONFIG.PREMIUM_PRODUCTS.map(p=>`<div class="card"><h3 class="mt-0">${esc(p.name)}</h3><p class="muted">${esc(p.desc||'')}</p><div class="flex" style="justify-content:space-between;align-items:center"><div class="balance-card">${rupiah(p.price)}</div><button class="btn" data-buy="${esc(p.id)}">Beli</button></div></div>`).join('');
+  const b=$('#premium-list');if(!CONFIG.PREMIUM_PRODUCTS?.length){b.innerHTML='<div class="card"><p class="muted">Belum ada produk.</p></div>';return}
+  b.innerHTML=CONFIG.PREMIUM_PRODUCTS.map(p=>`<div class="card"><h3 class="mt-0">${esc(p.name)}</h3><p class="muted">${esc(p.desc||'')}</p><div class="flex" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div class="balance-card">${rupiah(p.price)}</div><button class="btn" data-buy="${esc(p.id)}">Beli</button></div></div>`).join('');
   $$('[data-buy]',b).forEach(x=>x.addEventListener('click',()=>{const p=CONFIG.PREMIUM_PRODUCTS.find(y=>y.id===x.dataset.buy);if(p)buyPremium(p)}));
 }
 async function buyPremium(p){
@@ -767,12 +1888,16 @@ async function buyPremium(p){
   toast('Pesanan dikirim ke admin','success');refreshBalance(true);
 }
 
-/* ═══════════════ MODAL ═══════════════ */
+/* ═══════════════════════════════════════════════════════════
+   MODAL
+   ═══════════════════════════════════════════════════════════ */
 function showModal(h){$('#modal-content').innerHTML=h;$('#modal-overlay').style.display='flex'}
 function hideModal(){$('#modal-overlay').style.display='none';$('#modal-content').innerHTML=''}
 document.addEventListener('click',e=>{const o=$('#modal-overlay');if(o&&e.target===o)hideModal()});
 
-/* ═══════════════ ADMIN ═══════════════ */
+/* ═══════════════════════════════════════════════════════════
+   ADMIN
+   ═══════════════════════════════════════════════════════════ */
 function renderAdminPage(){
   if(state.adminHash){$('#admin-login-card').style.display='none';$('#admin-panel').style.display='block';loadAdminStats();loadAdminPending();startAdminPoll()}
   else{$('#admin-login-card').style.display='block';$('#admin-panel').style.display='none'}
@@ -783,14 +1908,14 @@ async function adminLogin(pw){
 }
 async function loadAdminStats(){
   if(!state.adminHash)return;try{const s=await rpc('admin_stats',{p_a:state.adminHash});if(!s)return;
-    $('#admin-stats').innerHTML=`<div class="stat-cell"><div class="lbl">User</div><div class="val">${esc(s.users??'-')}</div></div><div class="stat-cell"><div class="lbl">Saldo</div><div class="val">${rupiah(s.total_balance||0)}</div></div><div class="stat-cell"><div class="lbl">Pending</div><div class="val">${esc(s.pending??'-')}</div></div><div class="stat-cell"><div class="lbl">Deposit Hari Ini</div><div class="val">${esc(s.deposit_today_count??0)}</div><div class="muted">${rupiah(s.deposit_today_sum||0)}</div></div><div class="stat-cell"><div class="lbl">Order Hari Ini</div><div class="val">${esc(s.orders_today??0)}</div></div>`;
+    $('#admin-stats').innerHTML=`<div class="stat-cell"><div class="lbl">Total User</div><div class="val">${esc(s.users??'-')}</div></div><div class="stat-cell"><div class="lbl">Total Saldo</div><div class="val">${rupiah(s.total_balance||0)}</div></div><div class="stat-cell"><div class="lbl">Pending</div><div class="val">${esc(s.pending??'-')}</div></div><div class="stat-cell"><div class="lbl">Deposit Hari Ini</div><div class="val">${esc(s.deposit_today_count??0)}</div><div class="muted">${rupiah(s.deposit_today_sum||0)}</div></div><div class="stat-cell"><div class="lbl">Order Hari Ini</div><div class="val">${esc(s.orders_today??0)}</div></div>`;
   }catch{}
 }
 async function loadAdminPending(){
   if(!state.adminHash)return;const b=$('#admin-pending');b.innerHTML='<p class="muted">Memuat…</p>';
-  try{const rows=await rpc('admin_pending',{p_a:state.adminHash});if(!Array.isArray(rows)||!rows.length){b.innerHTML='<p class="muted">Tidak ada.</p>';return}
-    b.innerHTML=rows.map(d=>`<div class="row-item"><div><div><strong>#${esc(d.id)}</strong> ${statusBadge(d.status||'pending')}</div><div class="meta">${esc(d.username||'-')} · ${rupiah(d.total||0)}</div></div><div class="flex gap-2"><button class="btn success small" data-ok="${esc(d.id)}">Terima</button><button class="btn danger small" data-no="${esc(d.id)}">Tolak</button></div></div>`).join('');
-    $$('[data-ok]',b).forEach(x=>x.addEventListener('click',async()=>{if(!confirm('Cek mutasi dulu. Terima #'+x.dataset.ok+'?'))return;setBtnLoading(x,true,'…');try{await rpc('admin_approve',{p_a:state.adminHash,p_id:Number(x.dataset.ok)});toast('Disetujui','success');loadAdminPending();loadAdminStats()}catch(e){toast('Gagal: '+e.message,'error');setBtnLoading(x,false)}}));
+  try{const rows=await rpc('admin_pending',{p_a:state.adminHash});if(!Array.isArray(rows)||!rows.length){b.innerHTML='<div class="empty-state"><div class="icon">✨</div><div class="title">Semua beres</div><div class="desc">Tidak ada deposit menunggu.</div></div>';return}
+    b.innerHTML=rows.map(d=>`<div class="row-item"><div><div><strong>#${esc(d.id)}</strong> ${statusBadge(d.status||'pending')}</div><div class="meta">User: ${esc(d.username||'-')} · Total: ${rupiah(d.total||0)}</div></div><div class="flex gap-2"><button class="btn success small" data-ok="${esc(d.id)}">Terima</button><button class="btn danger small" data-no="${esc(d.id)}">Tolak</button></div></div>`).join('');
+    $$('[data-ok]',b).forEach(x=>x.addEventListener('click',async()=>{if(!confirm('Cek mutasi QRIS dulu. Terima #'+x.dataset.ok+'?'))return;setBtnLoading(x,true,'…');try{await rpc('admin_approve',{p_a:state.adminHash,p_id:Number(x.dataset.ok)});toast('Disetujui','success');loadAdminPending();loadAdminStats()}catch(e){toast('Gagal: '+e.message,'error');setBtnLoading(x,false)}}));
     $$('[data-no]',b).forEach(x=>x.addEventListener('click',async()=>{if(!confirm('Tolak #'+x.dataset.no+'?'))return;setBtnLoading(x,true,'…');try{await rpc('admin_reject',{p_a:state.adminHash,p_id:Number(x.dataset.no)});toast('Ditolak','info');loadAdminPending();loadAdminStats()}catch(e){toast('Gagal: '+e.message,'error');setBtnLoading(x,false)}}));
   }catch(e){b.innerHTML='<p class="muted">Gagal: '+esc(e.message)+'</p>'}
 }
@@ -823,22 +1948,24 @@ async function handleCmd(t){
   }catch(e){await replyTg('⚠️ '+e.message)}
 }
 
-/* ═══════════════ FORM HANDLERS ═══════════════ */
+/* ═══════════════════════════════════════════════════════════
+   FORM HANDLERS
+   ═══════════════════════════════════════════════════════════ */
 document.addEventListener('DOMContentLoaded',()=>{
   renderMasthead();
   $$('#main-nav button').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
-  const fl=$('#form-login');if(fl)fl.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(fl),btn=fl.querySelector('button');setBtnLoading(btn,true,'Masuk…');try{await doLogin(fd.get('username'),fd.get('password'))}finally{setBtnLoading(btn,false)}});
-  const fr=$('#form-register');if(fr)fr.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(fr),btn=fr.querySelector('button');setBtnLoading(btn,true,'Mendaftar…');try{await doRegister(fd.get('username'),fd.get('password'),fd.get('password2'))}finally{setBtnLoading(btn,false)}});
+  const fl=$('#form-login');if(fl)fl.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(fl),btn=fl.querySelector('button[type=submit]');setBtnLoading(btn,true,'Masuk…');try{await doLogin(fd.get('username'),fd.get('password'))}finally{setBtnLoading(btn,false)}});
+  const fr=$('#form-register');if(fr)fr.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(fr),btn=fr.querySelector('button[type=submit]');setBtnLoading(btn,true,'Mendaftar…');try{await doRegister(fd.get('username'),fd.get('password'),fd.get('password2'))}finally{setBtnLoading(btn,false)}});
   $('#logout-btn')?.addEventListener('click',doLogout);
   $$('#deposit-tabs button').forEach(b=>b.addEventListener('click',()=>switchDepositMode(b.dataset.mode)));
   const dc=$('#deposit-create-btn');if(dc)dc.addEventListener('click',async()=>{const cu=Number($('#deposit-custom').value||0),ch=$('.chip.active','#deposit-chips'),a=cu||(ch?Number(ch.textContent.replace(/[^\d]/g,'')):0);if(!a)return toast('Pilih nominal','error');setBtnLoading(dc,true,'Membuat…');try{await createDeposit(a)}finally{setBtnLoading(dc,false)}});
   const da=$('#deposit-auto-btn');if(da)da.addEventListener('click',async()=>{const cu=Number($('#deposit-auto-custom').value||0),ch=$('.chip.active','#deposit-auto-chips'),a=cu||(ch?Number(ch.textContent.replace(/[^\d]/g,'')):0);if(!a)return toast('Pilih nominal','error');setBtnLoading(da,true,'QRIS…');try{await createDepositAuto(a)}finally{setBtnLoading(da,false)}});
-  const fv=$('#form-voucher');if(fv)fv.addEventListener('submit',async e=>{e.preventDefault();const btn=fv.querySelector('button');setBtnLoading(btn,true,'…');try{await redeemVoucher(new FormData(fv).get('code'))}finally{setBtnLoading(btn,false)}});
-  const fp=$('#form-change-password');if(fp)fp.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(fp),btn=fp.querySelector('button');setBtnLoading(btn,true,'…');try{await changePassword(fd.get('old'),fd.get('new'),fd.get('new2'))}finally{setBtnLoading(btn,false)}});
+  const fv=$('#form-voucher');if(fv)fv.addEventListener('submit',async e=>{e.preventDefault();const btn=fv.querySelector('button[type=submit]');setBtnLoading(btn,true,'…');try{await redeemVoucher(new FormData(fv).get('code'))}finally{setBtnLoading(btn,false)}});
+  const fp=$('#form-change-password');if(fp)fp.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(fp),btn=fp.querySelector('button[type=submit]');setBtnLoading(btn,true,'…');try{await changePassword(fd.get('old'),fd.get('new'),fd.get('new2'))}finally{setBtnLoading(btn,false)}});
   $$('.subtabs button[data-tab]').forEach(b=>b.addEventListener('click',()=>{$$('.subtabs button[data-tab]').forEach(x=>x.classList.remove('active'));b.classList.add('active');state.historyTab=b.dataset.tab;loadHistory()}));
   const csearch=$('#country-search');if(csearch)csearch.addEventListener('input',()=>{const arr=state.nokos.countriesCache[state.nokos.server];if(arr)renderCountries(arr)});
   const ssearch=$('#service-search');if(ssearch)ssearch.addEventListener('input',()=>{const key=state.nokos.server+'::'+state.nokos.country?.id;const arr=state.nokos.servicesCache[key];if(arr)renderServices(arr)});
-  const fal=$('#form-admin-login');if(fal)fal.addEventListener('submit',async e=>{e.preventDefault();const btn=fal.querySelector('button');setBtnLoading(btn,true,'…');try{await adminLogin(new FormData(fal).get('password'))}finally{setBtnLoading(btn,false)}});
+  const fal=$('#form-admin-login');if(fal)fal.addEventListener('submit',async e=>{e.preventDefault();const btn=fal.querySelector('button[type=submit]');setBtnLoading(btn,true,'…');try{await adminLogin(new FormData(fal).get('password'))}finally{setBtnLoading(btn,false)}});
   $('#admin-logout-btn')?.addEventListener('click',()=>{state.adminHash=null;stopAdminPoll();$('#admin-panel').style.display='none';$('#admin-login-card').style.display='block';toast('Keluar admin','info')});
   const fas=$('#form-admin-search');if(fas)fas.addEventListener('submit',async e=>{e.preventDefault();await adminSearch(new FormData(fas).get('q'))});
   const fat=$('#form-admin-topup');if(fat)fat.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(fat);await adminTopup(fd.get('code'),fd.get('amount'),fd.get('reason'))});
