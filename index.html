@@ -158,7 +158,6 @@ label input,label select,label textarea{margin-top:6px}
 .stat-cell{border:var(--border);border-radius:var(--radius-md);padding:14px;background:var(--paper-white);box-shadow:var(--shadow-xs)}
 .stat-cell .lbl{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--ink-mute);font-weight:800}
 .stat-cell .val{font-family:'Playfair Display',serif;font-size:24px;font-weight:900;margin-top:6px;color:var(--ink)}
-/* Article styles */
 .article-card{background:var(--paper-white);border:var(--border);border-radius:var(--radius-md);padding:0;margin-bottom:16px;box-shadow:var(--shadow-sm);cursor:pointer;transition:all .2s var(--ease);overflow:hidden}
 .article-card:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow-md)}
 .article-card img{width:100%;height:180px;object-fit:cover;display:block;border-bottom:var(--border)}
@@ -183,7 +182,6 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
 </head>
 <body>
 
-<!-- MASTHEAD -->
 <header class="masthead">
   <div class="masthead-inner">
     <svg class="crane" viewBox="0 0 100 100" aria-hidden="true">
@@ -205,7 +203,6 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
   </div>
 </header>
 
-<!-- TOPBAR -->
 <div class="topbar">
   <div class="topbar-user" id="topbar-user" style="display:none">
     <div class="balance-card"><span id="balance-text">Rp0</span></div>
@@ -215,7 +212,6 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
   <div class="topbar-guest" id="topbar-guest"><button class="btn small" onclick="navigate('home')">Masuk / Daftar</button></div>
 </div>
 
-<!-- NAV -->
 <nav class="nav" id="main-nav">
   <button data-page="home" class="active">🏠 Beranda</button>
   <button data-page="articles">📰 Artikel</button>
@@ -228,8 +224,6 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
 </nav>
 
 <main class="main">
-
-  <!-- HOME -->
   <section id="page-home" class="page active">
     <div id="announcement-box" class="headline-box" style="display:none"><div class="kicker">📰 Berita Utama</div><div class="headline" id="announcement-text"></div></div>
     <div class="headline-box" style="border-bottom:none"><div class="kicker" style="color:var(--coral-deep)">Extra! Edisi Hari Ini</div><div class="headline">Diskon Nokos Hari Ini</div><p style="margin:0;font-size:14px;color:var(--ink-mute)">Harga spesial semua layanan Nokos. Proses instan, 24 jam.</p></div>
@@ -263,13 +257,11 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
     </div>
   </section>
 
-  <!-- ARTICLES -->
   <section id="page-articles" class="page">
     <div class="ribbon">📰 Artikel</div>
     <div id="articles-list"><div class="card"><p class="muted">Memuat artikel…</p></div></div>
   </section>
 
-  <!-- DEPOSIT -->
   <section id="page-deposit" class="page">
     <div class="ribbon">💳 Deposit</div>
     <div class="subtabs" id="deposit-tabs">
@@ -298,7 +290,6 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
     </div>
   </section>
 
-  <!-- NOKOS -->
   <section id="page-nokos" class="page">
     <div class="ribbon">📱 Nokos OTP</div>
     <div id="nokos-balance-banner" class="balance-banner" style="display:none"><span>💰 Saldo: <span id="nokos-balance-val">Rp0</span></span><button class="btn small" onclick="navigate('deposit')">+ Deposit</button></div>
@@ -310,10 +301,8 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
     <div class="wizard-step" id="step-product"><div class="card"><h3 class="mt-0">3. Pilih Varian</h3><p class="muted" id="product-subtitle"></p><div id="products-list"></div></div></div>
   </section>
 
-  <!-- PREMIUM -->
   <section id="page-premium" class="page"><div class="ribbon">⭐ Aplikasi Premium</div><div id="premium-list"></div></section>
 
-  <!-- VOUCHER -->
   <section id="page-voucher" class="page">
     <div class="ribbon">🎟️ Klaim Voucher</div>
     <div class="card">
@@ -324,14 +313,12 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
     </div>
   </section>
 
-  <!-- HISTORY -->
   <section id="page-history" class="page">
     <div class="ribbon">📜 Riwayat</div>
     <div class="subtabs"><button data-tab="deposits" class="active">Deposit</button><button data-tab="log">Saldo</button><button data-tab="orders">Pesanan</button></div>
     <div class="card"><div id="history-body"><p class="muted">Memuat…</p></div></div>
   </section>
 
-  <!-- SETTINGS -->
   <section id="page-settings" class="page">
     <div class="ribbon">⚙️ Pengaturan</div>
     <div class="card">
@@ -345,7 +332,6 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
     </div>
   </section>
 
-  <!-- ADMIN -->
   <section id="page-admin" class="page">
     <div class="ribbon">🔐 Panel Admin</div>
     <div class="card" id="admin-login-card">
@@ -354,7 +340,6 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
         <label>Password Admin<input type="password" name="password" required autocomplete="current-password"></label>
         <button type="submit" class="btn block">Masuk</button>
       </form>
-      <p class="muted" style="margin-top:14px">Password admin hanya di memori tab ini. Refresh = logout.</p>
     </div>
     <div id="admin-panel" style="display:none">
       <div class="card"><div class="flex gap-2 wrap" style="justify-content:space-between;align-items:center"><h3 class="mt-0 mb-0">Dashboard</h3><button class="btn secondary small" id="admin-logout-btn">Keluar Admin</button></div><div class="stat-grid" id="admin-stats"></div></div>
@@ -399,22 +384,29 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
 
 <script src="config.js"></script>
 <script>
-/* ═══════════════ GUARDS — cek config.js ═══════════════ */
+/* ═══════════════ GUARDS ═══════════════ */
 if (typeof CONFIG === 'undefined') {
-  document.body.innerHTML = '<div style="padding:40px;text-align:center;font-family:sans-serif;max-width:600px;margin:0 auto"><h1>⚠️ config.js tidak ditemukan</h1><p>Pastikan file <code>config.js</code> ada di root repo dan sudah ter-deploy ke Vercel.</p><p>Buka DevTools Console untuk detail.</p></div>';
+  document.body.innerHTML = '<div style="padding:40px;text-align:center;font-family:sans-serif;max-width:600px;margin:0 auto"><h1>⚠️ config.js tidak ditemukan</h1><p>Pastikan file <code>config.js</code> ada di root repo dan sudah ter-deploy ke Vercel.</p></div>';
   throw new Error('CONFIG missing');
 }
 
-/* ═══════════════ GLOBAL ERROR HANDLER ═══════════════ */
 window.addEventListener('unhandledrejection', e => {
   console.error('Unhandled rejection:', e.reason);
   const msg = e.reason?.message || String(e.reason) || 'Error tidak diketahui';
-  toast('Error: ' + msg, 'error');
+  if(typeof toast === 'function') toast('Error: ' + msg, 'error');
 });
 
-/* ═══════════════ UTIL ═══════════════ */
-const $=(s,r=document)=>r.querySelector(s);
-const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+/* ═══════════════ UTIL (FIXED) ═══════════════ */
+// Fungsi $ dan $$ sekarang menerima string selector maupun DOM element
+const $ = (s, r = document) => {
+  if (typeof r === 'string') r = document.querySelector(r);
+  return r ? r.querySelector(s) : null;
+};
+const $$ = (s, r = document) => {
+  if (typeof r === 'string') r = document.querySelector(r);
+  return r ? [...r.querySelectorAll(s)] : [];
+};
+
 const esc=s=>s==null?'':String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rupiah=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
 const fmtDate=s=>{if(!s)return'-';try{return new Date(s).toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch{return String(s)}};
@@ -434,7 +426,7 @@ function setBtnLoading(btn,loading,label){
   else{btn.disabled=false;if(btn.dataset._orig)btn.innerHTML=btn.dataset._orig}
 }
 
-/* ═══════════════ RPC dengan TIMEOUT ═══════════════ */
+/* ═══════════════ RPC ═══════════════ */
 async function rpc(name,params){
   const url=CONFIG.SUPABASE_URL+'/rest/v1/rpc/'+name;
   const ctrl=new AbortController();
@@ -1239,10 +1231,8 @@ async function handleCmd(t){
 document.addEventListener('DOMContentLoaded',()=>{
   try{renderMasthead()}catch(e){console.error('masthead err:',e)}
 
-  // Nav
   $$('#main-nav button').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
 
-  // Auth forms
   const fl=$('#form-login');
   if(fl)fl.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(fl),btn=fl.querySelector('button[type=submit]');setBtnLoading(btn,true,'Masuk…');try{await doLogin(fd.get('username'),fd.get('password'))}finally{setBtnLoading(btn,false)}});
 
@@ -1251,15 +1241,14 @@ document.addEventListener('DOMContentLoaded',()=>{
 
   $('#logout-btn')?.addEventListener('click',doLogout);
 
-  // Deposit mode tabs
   $$('#deposit-tabs button').forEach(b=>b.addEventListener('click',()=>switchDepositMode(b.dataset.mode)));
 
-  // Deposit buttons — event delegation for robustness
+  // Deposit buttons
   document.addEventListener('click', async e=>{
     const btnManual=e.target.closest('#deposit-create-btn');
     if(btnManual){
       const cu=Number($('#deposit-custom').value||0);
-      const ch=$('.chip.active','#deposit-chips');
+      const ch=$('#deposit-chips .chip.active');
       const a=cu||(ch?Number(ch.textContent.replace(/[^\d]/g,'')):0);
       if(!a){toast('Pilih nominal dulu','error');return}
       setBtnLoading(btnManual,true,'Membuat…');
@@ -1270,7 +1259,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     const btnAuto=e.target.closest('#deposit-auto-btn');
     if(btnAuto){
       const cu=Number($('#deposit-auto-custom').value||0);
-      const ch=$('.chip.active','#deposit-auto-chips');
+      const ch=$('#deposit-auto-chips .chip.active');
       const a=cu||(ch?Number(ch.textContent.replace(/[^\d]/g,'')):0);
       if(!a){toast('Pilih nominal dulu','error');return}
       setBtnLoading(btnAuto,true,'QRIS…');
@@ -1280,22 +1269,17 @@ document.addEventListener('DOMContentLoaded',()=>{
     }
   });
 
-  // Voucher
   const fv=$('#form-voucher');
   if(fv)fv.addEventListener('submit',async e=>{e.preventDefault();const btn=fv.querySelector('button[type=submit]');setBtnLoading(btn,true,'…');try{await redeemVoucher(new FormData(fv).get('code'))}finally{setBtnLoading(btn,false)}});
 
-  // Change password
   const fp=$('#form-change-password');
   if(fp)fp.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(fp),btn=fp.querySelector('button[type=submit]');setBtnLoading(btn,true,'…');try{await changePassword(fd.get('old'),fd.get('new'),fd.get('new2'))}finally{setBtnLoading(btn,false)}});
 
-  // History tabs
   $$('.subtabs button[data-tab]').forEach(b=>b.addEventListener('click',()=>{$$('.subtabs button[data-tab]').forEach(x=>x.classList.remove('active'));b.classList.add('active');state.historyTab=b.dataset.tab;loadHistory()}));
 
-  // Nokos search
   const csearch=$('#country-search');if(csearch)csearch.addEventListener('input',()=>{const arr=state.nokos.countriesCache[state.nokos.server];if(arr)renderCountries(arr)});
   const ssearch=$('#service-search');if(ssearch)ssearch.addEventListener('input',()=>{const key=state.nokos.server+'::'+state.nokos.country?.id;const arr=state.nokos.servicesCache[key];if(arr)renderServices(arr)});
 
-  // Admin
   const fal=$('#form-admin-login');
   if(fal)fal.addEventListener('submit',async e=>{e.preventDefault();const btn=fal.querySelector('button[type=submit]');setBtnLoading(btn,true,'…');try{await adminLogin(new FormData(fal).get('password'))}finally{setBtnLoading(btn,false)}});
   $('#admin-logout-btn')?.addEventListener('click',()=>{state.adminHash=null;stopAdminPoll();$('#admin-panel').style.display='none';$('#admin-login-card').style.display='block';toast('Keluar admin','info')});
@@ -1312,11 +1296,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   const fan=$('#form-admin-announcement');
   if(fan)fan.addEventListener('submit',async e=>{e.preventDefault();await adminSetAnnouncement(new FormData(fan).get('text'))});
 
-  // Test API buttons
   $('#test-balance-btn')?.addEventListener('click',async()=>{const srv=$('#test-server').value,out=$('#test-result');out.innerHTML='<div class="center"><div class="spinner"></div> Cek saldo…</div>';try{const r=await NokosAPI.balance(srv);out.innerHTML=`<p><span class="badge success">OK</span> Saldo <strong>${esc(srv)}</strong>: ${r.currency} ${Number(r.balance).toLocaleString('id-ID')}</p>`}catch(e){out.innerHTML=`<p><span class="badge rejected">GAGAL</span> ${esc(e.message)}</p>`}});
   $('#test-countries-btn')?.addEventListener('click',async()=>{const srv=$('#test-server').value,out=$('#test-result');out.innerHTML='<div class="center"><div class="spinner"></div> Ambil countries…</div>';try{const arr=await NokosAPI.listCountries(srv);out.innerHTML=`<p><span class="badge success">OK</span> ${arr.length} negara</p><pre class="debug">${esc(JSON.stringify(arr.slice(0,5),null,2))}</pre>`}catch(e){out.innerHTML=`<p><span class="badge rejected">GAGAL</span> ${esc(e.message)}</p>`}});
 
-  // Restore session
   const s=loadSession();
   if(s){state.session=s;renderAuthUI();refreshBalance(true)}
   else renderAuthUI();
