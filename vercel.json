@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/zk/:path*", "destination": "https://zakzznokos.com/api/:path*" }
+  ]
+}
