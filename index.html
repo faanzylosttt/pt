@@ -281,7 +281,7 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
     <div id="deposit-mode-auto" style="display:none">
       <div class="card" id="deposit-auto-form">
         <h3 class="mt-0">Deposit Otomatis</h3>
-        <p class="muted">QRIS dinamis via payment gateway. Saldo masuk otomatis setelah dikonfirmasi.</p>
+        <p class="muted">QRIS dinamis via FandirrPay. Saldo masuk otomatis setelah dikonfirmasi.</p>
         <div class="chips" id="deposit-auto-chips"></div>
         <label>Nominal lain (min Rp2.000)<input type="number" id="deposit-auto-custom" min="2000" step="500" placeholder="cth: 25000"></label>
         <button class="btn block" id="deposit-auto-btn" type="button">⚡ Buat QRIS Otomatis</button>
@@ -525,25 +525,27 @@ const NokosAPI = {
   async balance(server){const d=await this._call(server,'/account/balance');return{currency:d?.currency||'IDR',balance:Number(d?.balance||0)}}
 };
 
-/* ═══════════════ PAYMENT API ═══════════════ */
+/* ═══════════════ PAYMENT API (FANDIRR v2) ═══════════════ */
 const PaymentAPI={
   _base(){return CONFIG.PAYMENT_PROXY||CONFIG.PAYMENT_BASE},
-  async _post(path,body){
+  _headers(){return{'Content-Type':'application/json','X-API-Key':CONFIG.PAYMENT_KEY,'Authorization':'Bearer '+CONFIG.PAYMENT_KEY}},
+  async _call(path,method='POST',body=null){
     const url=this._base()+path;
     const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),20000);
     try{
-      const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Api-Key':CONFIG.PAYMENT_KEY},body:JSON.stringify(body),signal:ctrl.signal});
+      const opts={method,headers:this._headers(),signal:ctrl.signal};
+      if(body)opts.body=JSON.stringify(body);
+      const res=await fetch(url,opts);
       clearTimeout(t);
       
       const raw = await res.text();
       let json;
       
-      // PERBAIKAN: Deteksi jika respons berupa HTML (404/500)
       if (raw.trim().startsWith('<!DOCTYPE html>') || raw.trim().startsWith('<html')) {
-        throw new Error(`Endpoint tidak ditemukan (404/500). Periksa PAYMENT_CREATE_PATH di config.js.`);
+        throw new Error(`Endpoint (${path}) 404. Pastikan vercel.json sudah redeploy.`);
       }
 
-      try { json = JSON.parse(raw); } catch { json = { success: false, message: raw.slice(0, 100) }; }
+      try { json = JSON.parse(raw); } catch { json = { status: 'error', message: raw.slice(0, 100) }; }
       
       if(!res.ok){const m=json?.message||json?.error||('HTTP '+res.status);throw new Error(m)}
       return json;
@@ -554,47 +556,30 @@ const PaymentAPI={
       throw e;
     }
   },
-  async createQris(amount,refId,username){
-    const body={amount:Number(amount),ref_id:String(refId),customer_name:username};
-    
-    // Gunakan path dari config, atau fallback ke daftar path umum
-    const paths = CONFIG.PAYMENT_CREATE_PATH 
-      ? [CONFIG.PAYMENT_CREATE_PATH] 
-      : ['/create', '/qris/create', '/payment/create', '/transaction/create'];
-      
-    let lastErr;
-    for(const p of paths){
-      try{
-        const r=await this._post(p,body);
-        const d=r?.data||r?.result||r||{};
-        const id=d.id??d.transaction_id??d.invoice_id??d.trx_id;
-        if(!id){lastErr=new Error('Provider tidak mengembalikan ID');continue}
-        const total=Number(d.total??d.amount??d.nominal??amount);
-        const qr=d.qr_url??d.qris_url??d.qr_code??d.qr_string??d.qr??d.qr_image??d.payment_url;
-        if(!qr){lastErr=new Error('Provider tidak mengembalikan QR URL');continue}
-        return{id:String(id),total,qr_url:qr,expires_at:d.expires_at??d.expired_at??null};
-      }catch(e){lastErr=e}
-    }
-    throw lastErr||new Error('Semua endpoint gateway gagal');
+  async createQris(amount){
+    const r=await this._call(CONFIG.PAYMENT_CREATE_PATH || '/deposit','POST',{amount:Number(amount),fee:0});
+    if(r.status!=='success') throw new Error(r.message||'Gagal create QRIS');
+    const d=r.data;
+    return {
+      id: d.orderId,
+      total: d.amountToPay,
+      qr_url: d.qrCodeUrl,
+      expires_at: d.expiryTime,
+      unique_code: d.uniqueCode
+    };
   },
-  async checkStatus(txId){
-    const paths = CONFIG.PAYMENT_STATUS_PATH 
-      ? [CONFIG.PAYMENT_STATUS_PATH] 
-      : ['/status', '/qris/status', '/payment/status', '/transaction/status'];
-
-    let lastErr;
-    for(const p of paths){
-      try{
-        const r=await this._post(p,{id:String(txId)});
-        const d=r?.data||r?.result||r||{};
-        const s=String(d.status??d.payment_status??d.state??'').toLowerCase();
-        if(['paid','success','settlement','berhasil','confirmed','completed'].includes(s))return 'paid';
-        if(['expired','kadaluarsa'].includes(s))return 'expired';
-        if(['failed','gagal','denied','canceled','cancelled'].includes(s))return 'failed';
-        return 'pending';
-      }catch(e){lastErr=e}
-    }
-    throw lastErr||new Error('Cek status gagal');
+  async checkStatus(orderId){
+    const r=await this._call(CONFIG.PAYMENT_STATUS_PATH + '/' + orderId,'GET');
+    const s=String(r.status||'').toLowerCase();
+    if(s==='settlement') return 'paid';
+    if(['expire','cancel','deny'].includes(s)) return 'expired';
+    return 'pending';
+  },
+  async cancel(orderId){
+    try{
+      await this._call(CONFIG.PAYMENT_CANCEL_PATH || '/update-status','POST',{orderId:orderId,newStatus:'cancel'});
+      return true;
+    }catch(e){console.warn('Cancel error:',e);return false}
   }
 };
 
@@ -731,7 +716,7 @@ async function loadArticles(){
     $$('.article-card',box).forEach(el=>el.addEventListener('click',()=>showArticle(el.dataset.slug)));
   }catch(e){
     console.error('Load articles error:',e);
-    box.innerHTML=`<div class="card"><div class="empty-state"><div class="icon">⚠️</div><div class="title">Gagal memuat</div><div class="desc">${esc(e.message)}</div><div class="desc" style="margin-top:8px;font-size:12px">Pastikan RPC get_articles sudah dibuat di Supabase.</div></div></div>`;
+    box.innerHTML=`<div class="card"><div class="empty-state"><div class="icon">⚠️</div><div class="title">Gagal memuat</div><div class="desc">${esc(e.message)}</div></div></div>`;
   }
 }
 async function showArticle(slug){
@@ -789,7 +774,7 @@ async function createDeposit(amount){
     const res=await rpc('create_deposit',{p_u:state.session.username,p_h:state.session.hash,p_amount:Number(amount)});
     if(!res?.id)throw new Error('Server tidak mengembalikan ID deposit');
     state.currentDeposit={id:res.id,amount:Number(res.amount),unique_code:Number(res.unique_code),total:Number(res.total),expires_at:res.expires_at,status:'pending',has_proof:false};
-    tgSendMessage('💰 <b>DEPOSIT</b>\nUser: '+esc(state.session.username)+'\nID: '+esc(state.session.user_code)+'\nNominal: '+rupiah(res.amount)+'\nKode unik: '+res.unique_code+'\nTOTAL: '+rupiah(res.total)+'\n#admin');
+    tgSendMessage('💰 <b>DEPOSIT MANUAL</b>\nUser: '+esc(state.session.username)+'\nID: '+esc(state.session.user_code)+'\nNominal: '+rupiah(res.amount)+'\nKode unik: '+res.unique_code+'\nTOTAL: '+rupiah(res.total)+'\n#admin');
     renderActiveDeposit(state.currentDeposit);startDepositRefresh();
     toast('Deposit dibuat. Bayar '+rupiah(res.total),'success');
   }catch(e){
@@ -839,57 +824,142 @@ async function refreshActiveDeposit(){
     if(state.currentDeposit.status!==prev){renderActiveDeposit(state.currentDeposit);if(state.currentDeposit.status==='approved'){toast('Deposit disetujui!','success');refreshBalance(true)}if(state.currentDeposit.status==='rejected')toast('Deposit ditolak','error')}
   }catch(e){console.warn('refresh deposit err:',e)}
 }
+
+/* ═══════════════ AUTO DEPOSIT (FANDIRR) ═══════════════ */
 async function createDepositAuto(amount){
   try{
     if(!state.session)throw new Error('Silakan login dulu');
     if(!amount||Number(amount)<CONFIG.DEPOSIT_MIN)throw new Error('Minimal '+rupiah(CONFIG.DEPOSIT_MIN));
-    if(!CONFIG.PAYMENT_PROXY)throw new Error('CONFIG.PAYMENT_PROXY kosong di config.js');
-    const tempRef='TRX-'+Date.now()+'-'+(state.session.user_code||'USR');
-    const pay=await PaymentAPI.createQris(amount,tempRef,state.session.username);
-    if(!pay?.qr_url)throw new Error('Provider tidak mengembalikan QR URL');
-    const dep=await rpc('create_deposit',{p_u:state.session.username,p_h:state.session.hash,p_amount:Number(amount)});
-    if(!dep?.id)throw new Error('Gagal catat deposit di server');
-    state.currentAutoDeposit={id:dep.id,amount:Number(amount),total:Number(pay.total||amount),expires_at:pay.expires_at||new Date(Date.now()+1800000).toISOString(),status:'pending',pay_id:pay.id,pay_qr:pay.qr_url,tempRef};
-    renderAutoDeposit(state.currentAutoDeposit);startAutoPoll(state.currentAutoDeposit.id,pay.id);
-    toast('QRIS dibuat '+rupiah(pay.total||amount),'success');
+    
+    // 1. Minta QRIS ke Fandirr
+    const pay = await PaymentAPI.createQris(amount);
+    if(!pay.qr_url) throw new Error('Provider tidak mengembalikan QR URL');
+    
+    // 2. Catat di database Supabase dengan total persis dari Fandirr
+    // (Kita gunakan RPC khusus agar tidak menambah unique code lagi)
+    const dep = await rpc('create_auto_deposit', {
+        p_u: state.session.username, 
+        p_h: state.session.hash, 
+        p_amount: pay.total, 
+        p_order_id: pay.id
+    });
+    
+    if(!dep?.id) throw new Error('Gagal catat deposit di server');
+    
+    // 3. Tampilkan UI QRIS
+    state.currentAutoDeposit = {
+        id: dep.id, 
+        amount: Number(amount), 
+        total: Number(pay.total), // total ini sudah termasuk unique code dari Fandirr
+        expires_at: pay.expires_at || new Date(Date.now()+1800000).toISOString(), 
+        status: 'pending', 
+        pay_id: pay.id, 
+        pay_qr: pay.qr_url, 
+        unique_code: pay.unique_code
+    };
+    
+    renderAutoDeposit(state.currentAutoDeposit);
+    startAutoPoll(state.currentAutoDeposit.id, pay.id);
+    toast('QRIS Otomatis dibuat!', 'success');
   }catch(e){
-    console.error('createDepositAuto error:',e);
-    toast('Gagal QRIS: '+(e.message||'Error'),'error');
+    console.error('createDepositAuto error:', e);
+    toast('Gagal QRIS: ' + (e.message || 'Error'), 'error');
   }
 }
+
 function renderAutoDeposit(dep){
   const box=$('#deposit-auto-active');box.style.display='block';$('#deposit-auto-form').style.display='none';
-  const badge={pending:'<span class="badge pending">Menunggu</span>',paid:'<span class="badge success">Dibayar</span>',expired:'<span class="badge expired">Kedaluwarsa</span>'}[dep.status]||'<span class="badge pending">'+esc(dep.status)+'</span>';
-  box.innerHTML='';const card=document.createElement('div');card.className='card';
+  
   if(!dep.pay_qr){
-    card.innerHTML=`<h3 class="mt-0">Deposit #${esc(dep.id)}</h3><div class="empty-state"><div class="icon">⚠️</div><div class="title">QR tidak tersedia</div><div class="desc">Provider tidak mengembalikan QR URL. Gunakan QRIS Manual.</div><div class="actions"><button class="btn small secondary" id="auto-back" type="button">Kembali</button></div></div>`;
-    box.appendChild(card);
-    $('#auto-back',card)?.addEventListener('click',()=>{state.currentAutoDeposit=null;$('#deposit-auto-active').style.display='none';$('#deposit-auto-form').style.display='block';stopAutoPoll()});
+    box.innerHTML = `<div class="card"><h3 class="mt-0">Deposit #${esc(dep.id)}</h3><div class="empty-state"><div class="icon">⚠️</div><div class="title">QR tidak tersedia</div><div class="desc">Provider tidak mengembalikan QR URL.</div><div class="actions"><button class="btn small secondary" id="auto-back" type="button">Kembali</button></div></div></div>`;
+    $('#auto-back',box)?.addEventListener('click',()=>{state.currentAutoDeposit=null;box.style.display='none';$('#deposit-auto-form').style.display='block';stopAutoPoll()});
     return;
   }
-  card.innerHTML=`<div class="flex" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px"><h3 class="mt-0 mb-0">Deposit #${esc(dep.id)}</h3>${badge}</div>
-    <div class="total-box"><div class="label">TOTAL</div><div class="amount">${rupiah(dep.total)}</div></div>
-    <div class="qris-wrap"><img src="${esc(dep.pay_qr)}" alt="QRIS" onerror="this.style.display='none'"><p class="muted" style="margin-top:12px">Bayar <strong>${rupiah(dep.total)}</strong>. Saldo otomatis setelah dikonfirmasi.</p></div>
-    <p class="center muted"><span class="spinner"></span> Memeriksa pembayaran…</p>
-    <button class="btn secondary small" id="auto-new" type="button" style="margin-top:16px">Buat Baru</button>`;
-  box.appendChild(card);
-  $('#auto-new',card)?.addEventListener('click',()=>{state.currentAutoDeposit=null;$('#deposit-auto-active').style.display='none';$('#deposit-auto-form').style.display='block';stopAutoPoll()});
+
+  const badge = {pending:'<span class="badge pending">Menunggu</span>',paid:'<span class="badge success">Dibayar</span>',expired:'<span class="badge expired">Kedaluwarsa</span>'}[dep.status]||'<span class="badge pending">'+esc(dep.status)+'</span>';
+  
+  box.innerHTML = `<div class="card">
+    <div class="flex" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      <h3 class="mt-0 mb-0">Deposit #${esc(dep.id)}</h3>${badge}
+    </div>
+    <div class="total-box">
+      <div class="label">TOTAL BAYAR</div>
+      <div class="amount">${rupiah(dep.total)}</div>
+      <div class="detail">Termasuk kode unik ${esc(dep.unique_code || '-')}</div>
+    </div>
+    <div class="qris-wrap">
+      <img src="${esc(dep.pay_qr)}" alt="QRIS" onerror="this.style.display='none'">
+      <p class="muted" style="margin-top:12px">Scan QRIS di atas. Transfer HARUS persis <strong>${rupiah(dep.total)}</strong>.</p>
+    </div>
+    <p class="center muted">
+      <span class="spinner"></span> Memeriksa pembayaran... <br>
+      <span id="auto-timer" style="font-weight:bold;font-size:16px;color:var(--coral-deep)">30:00</span>
+    </p>
+    <div class="flex gap-2 wrap" style="margin-top:16px">
+      <button class="btn danger" id="auto-cancel" type="button" style="flex:1">Batalkan</button>
+      <button class="btn secondary" id="auto-new" type="button" style="flex:1">Buat Baru</button>
+    </div>
+  </div>`;
+
+  // Pasang Countdown
+  const expires = new Date(dep.expires_at).getTime();
+  const timerEl = $('#auto-timer', box);
+  const interval = setInterval(() => {
+    if (!document.body.contains(timerEl) || state.currentAutoDeposit?.status !== 'pending') {
+      clearInterval(interval); return;
+    }
+    const now = Date.now();
+    const diff = expires - now;
+    if (diff <= 0) {
+      timerEl.textContent = 'Kedaluwarsa';
+      clearInterval(interval);
+    } else {
+      const m = Math.floor(diff / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      timerEl.textContent = `${m}:${s.toString().padStart(2, '0')}`;
+    }
+  }, 1000);
+
+  $('#auto-new',box)?.addEventListener('click',()=>{state.currentAutoDeposit=null;box.style.display='none';$('#deposit-auto-form').style.display='block';stopAutoPoll()});
+  
+  $('#auto-cancel',box)?.addEventListener('click', async (e) => {
+    if(!confirm('Batalkan pembayaran ini?')) return;
+    const btn = e.target;
+    setBtnLoading(btn, true, 'Membatalkan...');
+    try {
+      await PaymentAPI.cancel(dep.pay_id);
+      state.currentAutoDeposit.status = 'expired';
+      renderAutoDeposit(state.currentAutoDeposit);
+      stopAutoPoll();
+      toast('Pembayaran dibatalkan', 'info');
+    } catch(err) {
+      toast('Gagal membatalkan: ' + err.message, 'error');
+    } finally {
+      setBtnLoading(btn, false);
+    }
+  });
 }
-function startAutoPoll(depId,payId){
-  stopAutoPoll();let attempts=0;
-  state.autoPollTimer=setInterval(async()=>{
-    attempts++;
-    try{
-      const s=await PaymentAPI.checkStatus(payId);
-      if(s==='paid'){
-        try{await rpc('mark_payment_paid',{p_u:state.session.username,p_h:state.session.hash,p_id:depId})}catch(e){console.warn('mark_payment_paid',e)}
-        state.currentAutoDeposit.status='paid';renderAutoDeposit(state.currentAutoDeposit);refreshBalance(true);stopAutoPoll();toast('Pembayaran diterima!','success');
-      }else if(s==='expired'||s==='failed'){
-        state.currentAutoDeposit.status=s;renderAutoDeposit(state.currentAutoDeposit);stopAutoPoll();toast('QRIS '+s,'error');
+
+function startAutoPoll(depId, payId){
+  stopAutoPoll();
+  state.autoPollTimer = setInterval(async () => {
+    try {
+      const s = await PaymentAPI.checkStatus(payId);
+      if (s === 'paid') {
+        // Konfirmasi lunas ke database Supabase
+        try { await rpc('mark_payment_paid', { p_u: state.session.username, p_h: state.session.hash, p_id: depId }); } catch (e) { console.warn('Gagal update db:', e); }
+        state.currentAutoDeposit.status = 'paid';
+        renderAutoDeposit(state.currentAutoDeposit);
+        refreshBalance(true);
+        stopAutoPoll();
+        toast('Pembayaran berhasil! Saldo ditambahkan.', 'success');
+      } else if (s === 'expired') {
+        state.currentAutoDeposit.status = 'expired';
+        renderAutoDeposit(state.currentAutoDeposit);
+        stopAutoPoll();
       }
-    }catch(e){console.warn('poll status err:',e)}
-    if(attempts>112)stopAutoPoll();
-  },8000);
+    } catch (e) { console.warn('Polling error:', e); }
+  }, 10000); // Poll tiap 10 detik (sesuai saran dokumentasi Fandirr)
 }
 function stopAutoPoll(){if(state.autoPollTimer){clearInterval(state.autoPollTimer);state.autoPollTimer=null}}
 
@@ -1163,7 +1233,6 @@ async function adminLogin(pw){
     state.adminHash=h;
     $('#admin-login-card').style.display='none';$('#admin-panel').style.display='block';
     await loadAdminStats();await loadAdminPending();await loadAdminArticles();
-    // Load margin into form
     $('#form-admin-markup input[name="markup"]').value = state.markupPercent;
     startAdminPoll();toast('Admin masuk','success');
   }catch(e){console.error('admin login err:',e);toast('Gagal: '+e.message,'error')}
@@ -1260,10 +1329,8 @@ async function adminSetMarkup(pct){
       state.markupPercent=Number(pct);
       $('#admin-markup-result').textContent='Margin disimpan: '+pct+'%';
       toast('Margin diperbarui','success');
-      // clear cache agar harga dirender ulang jika ada
       state.nokos.productsCache={};
       state.nokos.servicesCache={};
-      // reload katalog jika sedang di halaman nokos
       if(state.currentPage==='nokos') renderNokosPage();
     }else{
       throw new Error('Ditolak admin');
