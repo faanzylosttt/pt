@@ -10,7 +10,6 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Ambil path setelah /api/pay (misal: /deposit atau /status/ORD-123)
     const path = req.url.replace(/^\/api\/pay/, '');
     const targetUrl = 'https://www.fandirr.store/api/payment' + path;
 
@@ -20,18 +19,13 @@ export default async function handler(req, res) {
       'Authorization': 'Bearer 163eb1d40912e77fee32c70935aacb137055dc91b6bfc77ba43f1636014cf5b8'
     };
 
-    const options = {
-      method: req.method,
-      headers: headers
-    };
-
+    const options = { method: req.method, headers: headers };
     if (req.method === 'POST' && req.body) {
       options.body = JSON.stringify(req.body);
     }
 
     const response = await fetch(targetUrl, options);
     const data = await response.text();
-
     res.status(response.status).send(data);
   } catch (error) {
     console.error('Proxy Error:', error);
