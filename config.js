@@ -1,5 +1,5 @@
 // config.js — Konfigurasi & API Key
-// ⚠️  JANGAN commit file ini ke repo publik. Simpan aman.
+// ⚠️  File ini dibaca publik oleh browser. JANGAN pernah taruh secret/service_role key di sini.
 const CONFIG = {
   SITE_NAME: "ZyanHUB",
   PAYMENT_BASE: "https://www.fandirr.store/api/payment",
@@ -15,8 +15,10 @@ const CONFIG = {
     s6: "https://zakzznokos.com/api/s6",
     s7: "https://zakzznokos.com/api/s7"
   },
-  SUPABASE_URL: "ISI_SUPABASE_URL",
-  SUPABASE_ANON_KEY: "ISI_SUPABASE_ANON_KEY",
+  // ==== Supabase (pakai PUBLISHABLE key, BUKAN secret) ====
+  SUPABASE_URL: "https://dmnvrorzgteksqcgvbsv.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_Pm7Wl4gm9F2HEwVyFUZdMg_yu2vKrEp",
+
   PASS_SALT: "zyanhub_salt_ganti_dengan_acak_panjang",
   TG_BOT_TOKEN: "9156022514:AAEP9TXLIQ-8YHAvcigeKzaUJYgGrFkI4uY",
   TG_ADMIN_CHAT_ID: "7538115151"
