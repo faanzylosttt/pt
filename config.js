@@ -11,7 +11,7 @@ const CONFIG = {
   },
 
   PAYMENT_BASE: "https://www.fandirr.store/api/payment",
-  PAYMENT_PROXY: "/api/pay",
+  PAYMENT_PROXY: "/pay", // <-- Gunakan ini
   PAYMENT_KEY: "163eb1d40912e77fee32c70935aacb137055dc91b6bfc77ba43f1636014cf5b8",
   PAYMENT_CREATE_PATH: "/deposit",
   PAYMENT_STATUS_PATH: "/status",
