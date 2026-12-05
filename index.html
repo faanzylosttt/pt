@@ -3,199 +3,686 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f4ecd8">
+<meta name="theme-color" content="#0a0a12">
 <title>ZyanHUB — Nokos & Aplikasi Premium</title>
 <style>
-:root{--paper:#f4ecd8;--paper-2:#ece1c4;--paper-3:#e3d6b4;--ink:#1a1612;--ink-2:#433a30;--ink-3:#6b5f4f;--rule:#1a1612;--rule-soft:#c9bb98;--accent:#8b2323;--ok:#2a5d34;--warn:#8a5a12;--err:#8b1a1a;--serif-title:"Playfair Display","Georgia","Times New Roman",serif;--serif-body:"Georgia","Times New Roman",Times,serif;--mono:"Courier New",ui-monospace,monospace}
-*,*::before,*::after{box-sizing:border-box}
-html,body{margin:0;padding:0}
-body{background:radial-gradient(ellipse at top left,rgba(0,0,0,.02),transparent 55%),radial-gradient(ellipse at bottom right,rgba(0,0,0,.02),transparent 55%),var(--paper);color:var(--ink);font-family:var(--serif-body);font-size:16px;line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
-.page{max-width:1080px;margin:0 auto;padding:8px 14px 60px}
-a{color:var(--accent)}button{font-family:inherit}
-.minibar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);padding:8px 0;border-bottom:1px solid var(--rule-soft)}
-.minibar .dot{opacity:.5}.minibar .spacer{flex:1}
-#authArea{display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:.8rem;flex-wrap:wrap}
-#authArea .who{font-style:italic;color:var(--ink-2)}
-#authArea .saldo{font-family:var(--mono);font-weight:700;color:var(--ok);background:var(--paper-2);border:1px solid var(--ok);padding:2px 8px;font-size:.75rem}
-.link-btn{background:none;border:none;color:var(--accent);cursor:pointer;text-decoration:underline;padding:0;font:inherit}
-.topup-btn{background:var(--ink);color:var(--paper);border:1px solid var(--ink);padding:4px 10px;font-family:var(--serif-title);font-weight:700;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
-.topup-btn:hover{background:var(--ink-2)}
-.masthead{text-align:center;padding:18px 0 12px;margin-bottom:6px;border-top:3px solid var(--rule);border-bottom:3px double var(--rule)}
-.masthead-top{font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
-.masthead-title{font-family:var(--serif-title);font-weight:900;font-size:clamp(2.6rem,9vw,5.2rem);letter-spacing:-.03em;line-height:.95;margin:0}
-.masthead-slogan{font-style:italic;color:var(--ink-2);font-size:.92rem;margin:8px 0 10px}
-.masthead-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);border-top:1px solid var(--rule-soft);padding-top:8px}
-.nav{display:flex;gap:0;overflow-x:auto;margin:14px 0 22px;border-bottom:1px solid var(--rule)}
-.nav-btn{background:none;border:none;cursor:pointer;font-family:var(--serif-title);font-weight:700;font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);padding:10px 16px;margin-bottom:-1px;border-bottom:3px solid transparent;white-space:nowrap}
-.nav-btn.active{color:var(--ink);border-bottom-color:var(--ink)}
-.section-head{margin-bottom:14px;border-bottom:1px solid var(--rule-soft);padding-bottom:8px}
-.section-head h2{font-family:var(--serif-title);font-weight:900;font-size:clamp(1.4rem,4vw,2rem);margin:0 0 4px}
-.kicker{font-style:italic;color:var(--ink-3);font-size:.9rem;margin:0}
-.promo-box{border:2px solid var(--rule);padding:14px 16px;margin:0 0 18px;position:relative;background:var(--paper-2)}
-.promo-box::before{content:'';position:absolute;inset:4px;border:1px solid var(--rule-soft);pointer-events:none}
-.promo-label{display:inline-block;background:var(--ink);color:var(--paper);font-size:.68rem;letter-spacing:.15em;text-transform:uppercase;padding:2px 8px;margin-bottom:6px}
-.promo-box h3{font-family:var(--serif-title);font-weight:900;margin:0 0 4px;font-size:1.15rem}
-.promo-box p{margin:0 0 6px;font-size:.9rem;color:var(--ink-2)}
-.promo-box .promo-foot{font-size:.78rem;font-style:italic;color:var(--ink-3)}
-.toolbar{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
-@media(min-width:640px){.toolbar{flex-direction:row;align-items:center;justify-content:space-between}}
-.servers{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
-.server-btn{background:var(--paper);border:1px solid var(--rule);cursor:pointer;font-family:var(--serif-title);font-weight:700;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;color:var(--ink-2)}
-.server-btn.active{background:var(--ink);color:var(--paper)}
-.search{font-family:var(--serif-body);font-size:.95rem;padding:8px 12px;background:#fffdf6;border:1px solid var(--rule);outline:none;width:100%}
-@media(min-width:640px){.search{max-width:280px}}
-.diag-btn{font-family:var(--mono);font-size:.72rem;background:var(--paper-2);border:1px solid var(--rule);padding:5px 9px;cursor:pointer;color:var(--ink-2)}
-.diag-box{margin-top:12px;border:1px solid var(--rule);background:#fffdf6;max-height:240px;overflow:auto;padding:8px 10px;font-family:var(--mono);font-size:.74rem;line-height:1.5;display:none}
+/* ============ SAWERIA-STYLE DARK THEME ============ */
+:root{
+  --bg:#0a0a12;
+  --bg-2:#0f0f1a;
+  --card:#17172a;
+  --card-2:#1f1f33;
+  --card-hi:#252542;
+  --border:rgba(255,255,255,.08);
+  --border-hi:rgba(168,85,247,.4);
+  --text:#f4f4f8;
+  --text-2:#a1a1b3;
+  --text-3:#71718a;
+  --accent:#a855f7;
+  --accent-2:#ec4899;
+  --grad:linear-gradient(135deg,#a855f7 0%,#ec4899 100%);
+  --grad-2:linear-gradient(135deg,#8b5cf6 0%,#06b6d4 100%);
+  --ok:#10b981;
+  --ok-bg:rgba(16,185,129,.12);
+  --warn:#f59e0b;
+  --warn-bg:rgba(245,158,11,.12);
+  --err:#ef4444;
+  --err-bg:rgba(239,68,68,.12);
+  --mono:'JetBrains Mono','SF Mono','Courier New',monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;
+  --r-lg:20px;
+  --r-md:14px;
+  --r-sm:10px;
+  --glow:0 0 40px rgba(168,85,247,.15);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  font-size:15px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  -webkit-text-size-adjust:100%;
+  overflow-x:hidden;
+  position:relative;
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input{font-family:inherit}
+
+/* Background orbs */
+.orb{
+  position:fixed;border-radius:50%;filter:blur(90px);
+  pointer-events:none;z-index:0;opacity:.5;
+}
+.orb-1{width:400px;height:400px;background:var(--accent);top:-100px;left:-100px;opacity:.25}
+.orb-2{width:500px;height:500px;background:var(--accent-2);bottom:-150px;right:-150px;opacity:.2}
+
+/* Page */
+.page{
+  max-width:1120px;margin:0 auto;padding:16px 16px 80px;
+  position:relative;z-index:1;
+}
+
+/* ============ TOPBAR ============ */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;padding:12px 16px;
+  background:rgba(23,23,42,.7);backdrop-filter:blur(20px);
+  border:1px solid var(--border);border-radius:var(--r-md);
+  margin-bottom:24px;flex-wrap:wrap;
+}
+.brand-mini{
+  display:flex;align-items:center;gap:8px;
+  font-weight:800;font-size:.95rem;letter-spacing:-.02em;
+}
+.brand-mini .live{
+  width:8px;height:8px;border-radius:50%;background:var(--ok);
+  box-shadow:0 0 10px var(--ok);animation:pulseLive 2s infinite;
+}
+@keyframes pulseLive{0%,100%{opacity:1}50%{opacity:.5}}
+
+#authArea{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.85rem}
+#authArea .who{color:var(--text-2)}
+#authArea .who b{color:var(--text)}
+#authArea .saldo{
+  background:linear-gradient(135deg,rgba(168,85,247,.15),rgba(236,72,153,.15));
+  color:#f4f4f8;border:1px solid rgba(168,85,247,.3);
+  padding:5px 12px;border-radius:999px;
+  font-family:var(--mono);font-weight:700;font-size:.78rem;
+  letter-spacing:.02em;
+}
+.link-btn{
+  color:var(--text-2);font-weight:600;padding:6px 10px;
+  border-radius:var(--r-sm);transition:all .15s;
+}
+.link-btn:hover{background:var(--card-2);color:var(--text)}
+.topup-btn{
+  background:var(--grad);color:#fff;font-weight:700;
+  padding:7px 16px;border-radius:999px;font-size:.82rem;
+  box-shadow:0 4px 15px rgba(168,85,247,.35);
+  transition:all .2s;
+}
+.topup-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(168,85,247,.5)}
+
+/* ============ HERO ============ */
+.hero{text-align:center;padding:24px 12px 32px}
+.hero-badge{
+  display:inline-block;
+  background:rgba(168,85,247,.1);
+  border:1px solid rgba(168,85,247,.3);
+  color:#d8b4fe;font-size:.75rem;font-weight:600;
+  padding:6px 14px;border-radius:999px;margin-bottom:16px;
+}
+.hero-title{
+  font-size:clamp(2.8rem,8vw,4.5rem);
+  font-weight:900;letter-spacing:-.04em;line-height:1;
+  margin-bottom:12px;
+}
+.hero-title .grad{
+  background:var(--grad);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+}
+.hero-sub{
+  color:var(--text-2);font-size:1rem;max-width:520px;margin:0 auto 20px;
+}
+.hero-stats{
+  display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
+  margin-bottom:8px;
+}
+.stat{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(255,255,255,.04);
+  border:1px solid var(--border);
+  padding:6px 12px;border-radius:999px;
+  font-size:.78rem;color:var(--text-2);font-weight:500;
+}
+.stat span{font-size:.9rem}
+
+/* ============ NAV PILLS ============ */
+.nav{
+  display:flex;gap:6px;margin-bottom:24px;
+  padding:6px;background:rgba(23,23,42,.6);
+  border:1px solid var(--border);border-radius:999px;
+  overflow-x:auto;scrollbar-width:none;
+  backdrop-filter:blur(10px);
+}
+.nav::-webkit-scrollbar{display:none}
+.nav-btn{
+  flex:0 0 auto;
+  padding:10px 20px;border-radius:999px;
+  font-size:.85rem;font-weight:600;color:var(--text-2);
+  white-space:nowrap;transition:all .2s;
+}
+.nav-btn:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.nav-btn.active{
+  background:var(--grad);color:#fff;
+  box-shadow:0 4px 15px rgba(168,85,247,.35);
+}
+
+/* ============ SECTION HEAD ============ */
+.section-head{margin-bottom:16px}
+.section-head h2{
+  font-size:1.4rem;font-weight:800;letter-spacing:-.02em;
+  margin-bottom:4px;
+}
+.kicker{color:var(--text-2);font-size:.9rem}
+
+/* ============ PROMO ============ */
+.promo-card{
+  position:relative;
+  background:linear-gradient(135deg,rgba(168,85,247,.15) 0%,rgba(236,72,153,.08) 100%);
+  border:1px solid rgba(168,85,247,.25);
+  border-radius:var(--r-lg);
+  padding:20px;margin-bottom:20px;
+  overflow:hidden;
+}
+.promo-card::before{
+  content:'';position:absolute;top:-50%;right:-20%;
+  width:200px;height:200px;border-radius:50%;
+  background:radial-gradient(circle,rgba(168,85,247,.4),transparent 70%);
+  filter:blur(40px);pointer-events:none;
+}
+.promo-badge{
+  display:inline-block;
+  background:var(--grad);color:#fff;
+  font-size:.7rem;font-weight:700;letter-spacing:.08em;
+  padding:4px 10px;border-radius:999px;margin-bottom:8px;
+}
+.promo-content{position:relative;z-index:1}
+.promo-card h3{
+  font-size:1.1rem;font-weight:800;margin-bottom:6px;letter-spacing:-.01em;
+}
+.promo-card p{color:var(--text-2);font-size:.88rem}
+
+/* ============ TOOLBAR ============ */
+.toolbar{
+  display:flex;flex-direction:column;gap:12px;margin-bottom:16px;
+}
+@media(min-width:720px){
+  .toolbar{flex-direction:row;align-items:center;justify-content:space-between}
+}
+.servers{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.server-btn{
+  padding:8px 14px;border-radius:999px;
+  background:var(--card);border:1px solid var(--border);
+  color:var(--text-2);font-size:.78rem;font-weight:700;
+  letter-spacing:.05em;transition:all .2s;
+}
+.server-btn:hover{background:var(--card-2);color:var(--text);border-color:var(--border-hi)}
+.server-btn.active{
+  background:var(--grad);color:#fff;border-color:transparent;
+  box-shadow:0 4px 15px rgba(168,85,247,.3);
+}
+.search{
+  padding:10px 16px;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:999px;color:var(--text);
+  font-size:.9rem;outline:none;width:100%;transition:all .2s;
+}
+.search:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(168,85,247,.15);
+  background:var(--card-2);
+}
+.search::placeholder{color:var(--text-3)}
+@media(min-width:720px){.search{max-width:300px}}
+
+/* ============ DIAG ============ */
+.diag-btn{
+  padding:6px 12px;border-radius:var(--r-sm);
+  background:var(--card-2);border:1px solid var(--border);
+  color:var(--text-2);font-size:.72rem;font-weight:600;
+  transition:all .15s;
+}
+.diag-btn:hover{background:var(--card-hi);color:var(--text)}
+.diag-box{
+  margin-top:12px;padding:12px;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r-md);
+  font-family:var(--mono);font-size:.74rem;line-height:1.6;
+  max-height:240px;overflow:auto;
+  display:none;
+}
 .diag-box.open{display:block}
-.diag-box .ok{color:var(--ok)}.diag-box .err{color:var(--err)}.diag-box .warn{color:var(--warn)}
-.diag-box .ln{border-bottom:1px dotted var(--rule-soft);padding:2px 0;word-break:break-all}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
-.card{background:var(--paper);border:1px solid var(--rule);padding:12px;display:flex;flex-direction:column;gap:8px;transition:background .15s}
-.card:hover{background:var(--paper-2)}
-.card-icon{font-size:1.6rem;line-height:1;width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--rule-soft);background:#fffdf6}
-.card-title{font-family:var(--serif-title);font-weight:700;font-size:.98rem;margin:0;line-height:1.2}
-.card-sub{font-size:.76rem;color:var(--ink-3)}
-.card-price{font-family:var(--serif-title);font-weight:900;color:var(--accent);font-size:1.05rem;margin-top:auto}
-.card-actions{display:flex;gap:6px;margin-top:6px}
-.btn{font-family:var(--serif-title);font-weight:700;background:var(--ink);color:var(--paper);border:1px solid var(--ink);padding:9px 16px;cursor:pointer;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;transition:background .15s}
-.btn:hover{background:var(--ink-2)}.btn:disabled{opacity:.5;cursor:not-allowed}
-.btn.ghost{background:transparent;color:var(--ink)}
-.btn.ghost:hover{background:var(--paper-2)}
-.btn.sm{padding:6px 10px;font-size:.75rem}.btn.full{width:100%}
-.status{margin-top:16px;padding:10px;text-align:center;font-style:italic;color:var(--ink-3);font-size:.88rem;border-top:1px solid var(--rule-soft)}
-.history-item{border:1px solid var(--rule);padding:12px;margin-bottom:10px;background:var(--paper);display:flex;flex-direction:column;gap:4px}
-.history-item .hi-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
-.history-item .hi-title{font-family:var(--serif-title);font-weight:700}
-.history-item .hi-meta{font-size:.78rem;color:var(--ink-3)}
-.hi-status{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border:1px solid var(--ink)}
-.hi-status.ok{border-color:var(--ok);color:var(--ok)}
-.hi-status.warn{border-color:var(--warn);color:var(--warn)}
-.hi-status.err{border-color:var(--err);color:var(--err)}
-.empty{text-align:center;padding:40px 20px;color:var(--ink-3);font-style:italic;border:1px dashed var(--rule-soft)}
-.modal-backdrop{position:fixed;inset:0;background:rgba(20,16,12,.55);display:none;align-items:center;justify-content:center;padding:14px;z-index:100;backdrop-filter:blur(2px)}
-.modal-backdrop.open{display:flex}
-.modal{background:var(--paper);border:2px solid var(--ink);width:100%;max-width:460px;max-height:92vh;overflow-y:auto;padding:20px;position:relative;box-shadow:6px 6px 0 rgba(0,0,0,.15)}
-.modal-close{position:absolute;top:6px;right:8px;background:none;border:none;font-size:1.8rem;cursor:pointer;color:var(--ink);line-height:1;padding:4px 8px}
-.modal h3{font-family:var(--serif-title);font-weight:900;font-size:1.3rem;margin:0 0 12px}
-.auth-tabs{display:flex;border-bottom:1px solid var(--rule);margin-bottom:14px}
-.auth-tabs button{flex:1;background:none;border:none;cursor:pointer;padding:8px;font-family:var(--serif-title);font-weight:700;font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);border-bottom:2px solid transparent;margin-bottom:-1px}
-.auth-tabs button.active{color:var(--ink);border-bottom-color:var(--ink)}
-.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
-.field label{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
-.field input{font-family:var(--serif-body);font-size:1rem;padding:9px 11px;background:#fffdf6;border:1px solid var(--rule);outline:none}
-.field input:focus{background:#fff;border-color:var(--ink)}
-.field .hint{font-size:.72rem;color:var(--ink-3);font-style:italic}
-.auth-note{font-size:.78rem;color:var(--ink-3);font-style:italic;border-top:1px solid var(--rule-soft);padding-top:10px;margin-top:10px}
-.order-head{border-bottom:1px solid var(--rule);padding-bottom:10px;margin-bottom:14px}
-.order-head h3{margin:0 0 2px}
-.order-head .ref{font-size:.75rem;color:var(--ink-3);font-family:var(--mono)}
-.order-section{border:1px solid var(--rule-soft);padding:10px 12px;margin-bottom:10px;background:#fffdf6}
-.order-section .label{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin-bottom:3px}
-.order-section .value{font-family:var(--serif-title);font-weight:700;font-size:1.05rem}
-.number-big{font-family:var(--mono);font-size:1.35rem;font-weight:700;color:var(--ink);margin:4px 0 6px;word-break:break-all}
-.otp-big{font-family:var(--mono);font-size:2.4rem;font-weight:900;letter-spacing:.15em;color:var(--ok);text-align:center;padding:10px 0;background:var(--paper-2);border:1px solid var(--ok)}
-.pay-box{text-align:center;padding:10px;background:#fff;border:1px solid var(--rule)}
-.pay-box img{width:220px;height:220px;max-width:100%;display:block;margin:0 auto}
-.countdown{font-family:var(--mono);font-size:1.2rem;font-weight:700;color:var(--accent);text-align:center;margin-top:6px}
-.pulse{text-align:center;color:var(--warn);font-style:italic;animation:pulse 1.6s infinite}
-@keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}}
-.hint{font-size:.78rem;color:var(--ink-3);font-style:italic;text-align:center;margin-top:6px}
-.err-msg{color:var(--err);font-size:.88rem;font-style:italic;padding:10px;background:#fbeeee;border:1px solid var(--err);word-break:break-word}
-.ok-msg{color:var(--ok);font-size:.88rem;font-style:italic;padding:10px;background:#eef6f0;border:1px solid var(--ok);word-break:break-word;text-align:center}
-.saldo-box{text-align:center;padding:10px;background:var(--paper-2);border:2px solid var(--rule)}
-.saldo-box .saldo-val{font-family:var(--mono);font-size:1.6rem;font-weight:900;color:var(--ok)}
-.saldo-box .saldo-lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-3)}
-.nominal-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
-.nominal-btn{padding:10px;border:1px solid var(--rule);background:#fffdf6;cursor:pointer;font-family:var(--serif-title);font-weight:700;font-size:.92rem;color:var(--ink)}
-.nominal-btn:hover{background:var(--paper-2)}
-.nominal-btn.active{background:var(--ink);color:var(--paper)}
-#toastWrap{position:fixed;bottom:16px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:200;pointer-events:none;padding:0 12px}
-.toast{background:var(--ink);color:var(--paper);padding:10px 16px;font-size:.85rem;border:1px solid var(--ink);opacity:0;transform:translateY(10px);transition:all .25s;max-width:420px;text-align:center}
+.diag-box .ln{padding:2px 0;word-break:break-all;border-bottom:1px solid rgba(255,255,255,.03)}
+.diag-box .ok{color:var(--ok)}
+.diag-box .err{color:var(--err)}
+.diag-box .warn{color:var(--warn)}
+
+/* ============ GRID & CARDS ============ */
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:14px;
+}
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--r-lg);
+  padding:16px;
+  display:flex;flex-direction:column;gap:10px;
+  position:relative;overflow:hidden;
+  transition:all .25s;
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:var(--grad);opacity:0;transition:opacity .25s;
+}
+.card:hover{
+  transform:translateY(-3px);
+  border-color:var(--border-hi);
+  background:var(--card-2);
+  box-shadow:var(--glow);
+}
+.card:hover::before{opacity:1}
+.card-icon{
+  width:44px;height:44px;border-radius:var(--r-md);
+  display:grid;place-items:center;font-size:1.5rem;
+  background:linear-gradient(135deg,rgba(168,85,247,.2),rgba(236,72,153,.1));
+  border:1px solid rgba(168,85,247,.2);
+}
+.card-title{
+  font-size:.98rem;font-weight:700;letter-spacing:-.01em;
+  line-height:1.3;
+}
+.card-sub{font-size:.78rem;color:var(--text-3)}
+.card-price{
+  font-size:1.15rem;font-weight:800;
+  background:var(--grad);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+  margin-top:auto;
+}
+.card-actions{margin-top:4px}
+
+/* ============ BUTTONS ============ */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:10px 18px;border-radius:var(--r-md);
+  font-size:.85rem;font-weight:700;
+  background:var(--grad);color:#fff;
+  border:none;
+  transition:all .2s;
+  box-shadow:0 4px 15px rgba(168,85,247,.3);
+}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(168,85,247,.5)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn.ghost{
+  background:var(--card-2);color:var(--text);
+  border:1px solid var(--border);box-shadow:none;
+}
+.btn.ghost:hover{background:var(--card-hi);border-color:var(--border-hi);transform:none;box-shadow:none}
+.btn.sm{padding:7px 12px;font-size:.78rem;border-radius:var(--r-sm)}
+.btn.full{width:100%}
+
+/* ============ STATUS ============ */
+.status{
+  margin-top:16px;padding:14px;
+  text-align:center;color:var(--text-3);font-size:.85rem;
+  background:rgba(255,255,255,.02);
+  border:1px solid var(--border);border-radius:var(--r-md);
+}
+
+/* ============ HISTORY ============ */
+.history-item{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r-md);padding:14px;margin-bottom:10px;
+  display:flex;flex-direction:column;gap:6px;
+  transition:all .15s;
+}
+.history-item:hover{background:var(--card-2)}
+.hi-top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.hi-title{font-weight:700;font-size:.92rem}
+.hi-meta{font-size:.78rem;color:var(--text-3);font-family:var(--mono)}
+.hi-status{
+  font-size:.68rem;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;padding:3px 10px;border-radius:999px;
+  background:rgba(255,255,255,.06);color:var(--text-2);
+}
+.hi-status.ok{background:var(--ok-bg);color:var(--ok)}
+.hi-status.warn{background:var(--warn-bg);color:var(--warn)}
+.hi-status.err{background:var(--err-bg);color:var(--err)}
+.empty{
+  text-align:center;padding:60px 20px;color:var(--text-3);
+  background:rgba(255,255,255,.02);
+  border:1px dashed rgba(255,255,255,.1);border-radius:var(--r-lg);
+}
+
+/* ============ MODALS ============ */
+.modal-backdrop{
+  position:fixed;inset:0;
+  background:rgba(5,5,12,.75);
+  backdrop-filter:blur(8px);
+  display:none;align-items:center;justify-content:center;
+  padding:16px;z-index:100;
+}
+.modal-backdrop.open{display:flex;animation:fadeIn .2s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{
+  background:var(--bg-2);
+  border:1px solid var(--border);
+  border-radius:var(--r-lg);
+  width:100%;max-width:480px;max-height:90vh;
+  overflow-y:auto;padding:24px;
+  position:relative;
+  box-shadow:0 20px 60px rgba(0,0,0,.5),var(--glow);
+  animation:slideUp .25s;
+}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-close{
+  position:absolute;top:12px;right:12px;
+  width:32px;height:32px;border-radius:50%;
+  background:var(--card-2);color:var(--text-2);
+  font-size:1.2rem;line-height:1;display:grid;place-items:center;
+  transition:all .15s;
+}
+.modal-close:hover{background:var(--err-bg);color:var(--err)}
+.modal h3{
+  font-size:1.25rem;font-weight:800;letter-spacing:-.02em;
+  margin-bottom:16px;
+}
+
+/* ============ AUTH ============ */
+.auth-tabs{
+  display:flex;gap:6px;padding:4px;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:999px;margin-bottom:20px;
+}
+.auth-tabs button{
+  flex:1;padding:9px;
+  border-radius:999px;
+  font-size:.82rem;font-weight:700;color:var(--text-2);
+  transition:all .2s;
+}
+.auth-tabs button.active{
+  background:var(--grad);color:#fff;
+  box-shadow:0 4px 15px rgba(168,85,247,.3);
+}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label{font-size:.78rem;font-weight:600;color:var(--text-2)}
+.field input{
+  padding:11px 14px;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r-md);color:var(--text);
+  font-size:.92rem;outline:none;transition:all .2s;
+}
+.field input:focus{
+  border-color:var(--accent);
+  background:var(--card-2);
+  box-shadow:0 0 0 3px rgba(168,85,247,.15);
+}
+.field .hint{font-size:.72rem;color:var(--text-3)}
+.auth-note{font-size:.78rem;color:var(--text-3);text-align:center;margin-top:12px}
+
+/* ============ ORDER / TOPUP ============ */
+.order-head{
+  padding-bottom:14px;margin-bottom:16px;
+  border-bottom:1px solid var(--border);
+}
+.order-head h3{margin:0 0 4px}
+.order-head .ref{
+  font-family:var(--mono);font-size:.75rem;color:var(--text-3);
+}
+.order-section{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r-md);padding:14px;margin-bottom:12px;
+}
+.order-section .label{
+  font-size:.72rem;font-weight:600;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--text-3);margin-bottom:6px;
+}
+.order-section .value{font-size:1rem;font-weight:700}
+.order-section .card-sub{font-size:.78rem;color:var(--text-3);margin-top:4px}
+.number-big{
+  font-family:var(--mono);font-size:1.3rem;font-weight:800;
+  letter-spacing:.02em;margin:6px 0;word-break:break-all;
+  color:var(--text);
+}
+.otp-big{
+  font-family:var(--mono);font-size:2.4rem;font-weight:900;
+  letter-spacing:.15em;text-align:center;
+  padding:14px;margin:8px 0;
+  background:var(--ok-bg);border:1px solid rgba(16,185,129,.3);
+  border-radius:var(--r-md);color:var(--ok);
+}
+.pay-box{
+  background:#fff;padding:16px;border-radius:var(--r-md);
+  text-align:center;margin:10px 0;
+  box-shadow:0 8px 30px rgba(168,85,247,.2);
+}
+.pay-box img{
+  width:220px;height:220px;max-width:100%;
+  display:block;margin:0 auto;border-radius:8px;
+}
+.countdown{
+  font-family:var(--mono);font-size:1.15rem;font-weight:800;
+  text-align:center;color:var(--accent-2);margin-top:10px;
+}
+.saldo-box{
+  padding:16px;text-align:center;
+  background:linear-gradient(135deg,rgba(168,85,247,.1),rgba(236,72,153,.06));
+  border:1px solid rgba(168,85,247,.25);
+  border-radius:var(--r-md);
+}
+.saldo-box .saldo-lbl{
+  font-size:.72rem;font-weight:600;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--text-3);margin-bottom:4px;
+}
+.saldo-box .saldo-val{
+  font-family:var(--mono);font-size:1.6rem;font-weight:900;
+  background:var(--grad);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+.pulse{text-align:center;color:var(--warn);font-weight:600;animation:pulseAnim 1.6s infinite}
+@keyframes pulseAnim{0%,100%{opacity:.7}50%{opacity:1}}
+.hint{font-size:.78rem;color:var(--text-3);text-align:center;margin-top:8px;line-height:1.5}
+.err-msg{
+  color:var(--err);font-size:.86rem;padding:12px;
+  background:var(--err-bg);border:1px solid rgba(239,68,68,.25);
+  border-radius:var(--r-md);word-break:break-word;
+}
+.ok-msg{
+  color:var(--ok);font-size:.9rem;padding:14px;text-align:center;
+  background:var(--ok-bg);border:1px solid rgba(16,185,129,.25);
+  border-radius:var(--r-md);
+}
+.nominal-grid{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:8px;
+  margin-bottom:16px;
+}
+.nominal-btn{
+  padding:12px;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r-md);
+  font-size:.92rem;font-weight:700;color:var(--text);
+  transition:all .2s;
+}
+.nominal-btn:hover{background:var(--card-2);border-color:var(--border-hi)}
+.nominal-btn.active{
+  background:var(--grad);color:#fff;border-color:transparent;
+  box-shadow:0 4px 15px rgba(168,85,247,.35);
+}
+
+/* ============ TOAST ============ */
+#toastWrap{
+  position:fixed;bottom:20px;left:0;right:0;z-index:200;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  pointer-events:none;padding:0 16px;
+}
+.toast{
+  max-width:440px;
+  padding:12px 20px;border-radius:var(--r-md);
+  background:var(--card-2);
+  border:1px solid var(--border);
+  color:var(--text);font-size:.86rem;font-weight:500;
+  opacity:0;transform:translateY(20px);transition:all .3s;
+  box-shadow:0 10px 30px rgba(0,0,0,.4);
+  text-align:center;
+}
 .toast.show{opacity:1;transform:translateY(0)}
-.toast.ok{background:var(--ok);border-color:var(--ok)}
-.toast.error{background:var(--err);border-color:var(--err)}
-.toast.warn{background:var(--warn);border-color:var(--warn)}
-footer{border-top:3px double var(--rule);margin-top:40px;padding:14px 0;text-align:center;font-size:.78rem;color:var(--ink-3);font-style:italic}
-.tab{display:none}.tab.active{display:block;animation:fadein .2s}
-@keyframes fadein{from{opacity:0}to{opacity:1}}
-.about-grid{display:grid;gap:16px}
+.toast.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.toast.error{background:var(--err);border-color:var(--err);color:#fff}
+.toast.warn{background:var(--warn);border-color:var(--warn);color:#fff}
+
+/* ============ FOOTER ============ */
+footer{
+  margin-top:60px;padding:24px 0;
+  border-top:1px solid var(--border);
+  text-align:center;font-size:.8rem;color:var(--text-3);
+}
+
+/* ============ TAB ============ */
+.tab{display:none}
+.tab.active{display:block;animation:tabFade .25s}
+@keyframes tabFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ============ ABOUT ============ */
+.about-grid{display:grid;gap:14px}
 @media(min-width:720px){.about-grid{grid-template-columns:1fr 1fr}}
-.about-card{border:1px solid var(--rule);padding:14px;background:var(--paper-2)}
-.about-card h3{font-family:var(--serif-title);font-weight:900;margin:0 0 6px;font-size:1.05rem}
-.about-card p{margin:0 0 6px;font-size:.9rem;color:var(--ink-2)}
-@media(max-width:520px){.grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.card{padding:10px}.card-title{font-size:.92rem}.btn{font-size:.78rem;padding:8px 12px}}
+.about-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:20px;
+}
+.about-card h3{
+  font-size:1rem;font-weight:800;margin-bottom:8px;
+  display:flex;align-items:center;gap:8px;
+}
+.about-card p{color:var(--text-2);font-size:.88rem}
+
+/* ============ RESPONSIVE ============ */
+@media(max-width:520px){
+  .page{padding:12px 12px 60px}
+  .topbar{padding:10px 12px}
+  .hero-title{font-size:2.8rem}
+  .hero-sub{font-size:.9rem}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+  .card{padding:12px}
+  .card-title{font-size:.88rem}
+  .card-price{font-size:1rem}
+  .nav-btn{padding:8px 14px;font-size:.78rem}
+  .modal{padding:20px}
+  .nominal-grid{grid-template-columns:repeat(2,1fr)}
+}
 </style>
 </head>
 <body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
 <div class="page">
-  <div class="minibar">
-    <span id="miniDate">—</span><span class="dot">•</span><span>Edisi Digital</span>
-    <span class="spacer"></span><span id="authArea"></span>
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="brand-mini">
+      <span class="live"></span>
+      <span>ZyanHUB</span>
+    </div>
+    <span id="authArea"></span>
   </div>
 
-  <header class="masthead">
-    <div class="masthead-top">Surat Kabar Digital • Sejak 2024</div>
-    <h1 class="masthead-title">ZyanHUB</h1>
-    <div class="masthead-slogan">"Nomor Virtual &amp; Aplikasi Premium — Cepat, Murah, Terpercaya"</div>
-    <div class="masthead-meta">
-      <span id="mastheadDate">—</span><span>Harga Terbaik Hari Ini</span><span>Layanan 24/7</span>
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-badge">🔥 Layanan 24/7 Online</div>
+    <h1 class="hero-title">Zyan<span class="grad">HUB</span></h1>
+    <p class="hero-sub">Nomor virtual untuk OTP & aplikasi premium. Bayar sekali, pakai berkali-kali.</p>
+    <div class="hero-stats">
+      <span class="stat">⚡ Aktivasi Instan</span>
+      <span class="stat">🔄 Auto Refund</span>
+      <span class="stat">🔒 Aman</span>
+      <span class="stat" id="mastheadDate">—</span>
     </div>
   </header>
 
+  <!-- NAV -->
   <nav class="nav">
-    <button class="nav-btn active" data-tab="nokos">Nokos</button>
-    <button class="nav-btn" data-tab="premium">App Premium</button>
-    <button class="nav-btn" data-tab="history">Riwayat</button>
-    <button class="nav-btn" data-tab="about">Tentang</button>
+    <button class="nav-btn active" data-tab="nokos">📱 Nokos</button>
+    <button class="nav-btn" data-tab="premium">⭐ Premium</button>
+    <button class="nav-btn" data-tab="history">📜 Riwayat</button>
+    <button class="nav-btn" data-tab="about">ℹ️ Tentang</button>
   </nav>
 
   <main>
+    <!-- NOKOS -->
     <section id="tab-nokos" class="tab active">
-      <div class="section-head"><h2>Katalog Nokos</h2>
-        <p class="kicker">Nomor virtual untuk OTP WhatsApp, Telegram, Gojek, dan lainnya.</p></div>
-      <aside class="promo-box">
-        <div class="promo-label">Edisi Hari Ini</div>
-        <h3>Top Up Saldo, Bayar Sekali Klik</h3>
-        <p>Top up via QRIS, saldo otomatis bertambah. Beli Nokos &amp; Premium tanpa QR lagi.</p>
-        <p class="promo-foot">Harga mulai Rp 2.000 • Auto-refund jika OTP tidak masuk • Layanan 24/7</p>
-      </aside>
+      <div class="section-head">
+        <h2>Katalog Nokos</h2>
+        <p class="kicker">Pilih server, pilih layanan, bayar pakai saldo, terima OTP.</p>
+      </div>
+
+      <div class="promo-card">
+        <div class="promo-badge">✨ PROMO</div>
+        <div class="promo-content">
+          <h3>Top Up Sekali, Belanja Tanpa Batas</h3>
+          <p>Isi saldo via QRIS, langsung bisa dipakai untuk semua transaksi. Auto-refund jika OTP tidak masuk.</p>
+        </div>
+      </div>
+
       <div class="toolbar">
         <div class="servers" id="serverPicker"></div>
-        <input id="searchInput" class="search" type="search" placeholder="Cari layanan…" autocomplete="off">
+        <input id="searchInput" class="search" type="search" placeholder="🔍 Cari layanan…" autocomplete="off">
       </div>
+
       <div id="nokosGrid" class="grid"></div>
       <div id="nokosSentinel" style="height:24px"></div>
-      <div id="nokosStatus" class="status">Pilih server untuk memuat katalog.</div>
+      <div id="nokosStatus" class="status">Memuat katalog…</div>
       <div id="nokosDiag" class="diag-box"></div>
     </section>
 
+    <!-- PREMIUM -->
     <section id="tab-premium" class="tab">
-      <div class="section-head"><h2>App Premium</h2>
-        <p class="kicker">Langganan aplikasi favoritmu, harga bersahabat.</p></div>
+      <div class="section-head">
+        <h2>App Premium</h2>
+        <p class="kicker">Langganan aplikasi favoritmu dengan harga bersahabat.</p>
+      </div>
       <div id="premiumGrid" class="grid"></div>
     </section>
 
+    <!-- HISTORY -->
     <section id="tab-history" class="tab">
-      <div class="section-head"><h2>Riwayat Transaksi</h2>
-        <p class="kicker" id="historyKicker">Masuk untuk melihat riwayat.</p></div>
+      <div class="section-head">
+        <h2>Riwayat Transaksi</h2>
+        <p class="kicker" id="historyKicker">Masuk untuk melihat riwayat.</p>
+      </div>
       <div id="historyList"></div>
     </section>
 
+    <!-- ABOUT -->
     <section id="tab-about" class="tab">
-      <div class="section-head"><h2>Tentang ZyanHUB</h2>
-        <p class="kicker">Toko Nokos &amp; Aplikasi Premium terpercaya.</p></div>
+      <div class="section-head">
+        <h2>Tentang ZyanHUB</h2>
+        <p class="kicker">Toko Nokos & Aplikasi Premium terpercaya.</p>
+      </div>
       <div class="about-grid">
-        <div class="about-card"><h3>Apa itu Nokos?</h3><p>Nomor virtual sementara untuk menerima OTP — tanpa kartu SIM fisik.</p></div>
-        <div class="about-card"><h3>Cara Top Up</h3><p>Klik <b>+ Top Up</b> → pilih nominal → scan QRIS → saldo otomatis bertambah.</p></div>
-        <div class="about-card"><h3>Auto-Refund</h3><p>Batalkan pesanan atau tunggu 20 menit tanpa OTP → saldo dikembalikan otomatis.</p></div>
-        <div class="about-card"><h3>Bantuan</h3><p>Hubungi admin via Telegram dengan menyertakan Ref transaksi.</p></div>
+        <div class="about-card">
+          <h3>📱 Apa itu Nokos?</h3>
+          <p>Nomor virtual sementara untuk menerima OTP dari WhatsApp, Telegram, Gojek, dan lainnya — tanpa kartu SIM fisik.</p>
+        </div>
+        <div class="about-card">
+          <h3>💳 Cara Top Up</h3>
+          <p>Klik <b style="color:var(--text)">+ Top Up</b> di pojok kanan atas → pilih nominal → scan QRIS → saldo otomatis bertambah.</p>
+        </div>
+        <div class="about-card">
+          <h3>🔄 Auto Refund</h3>
+          <p>Batalkan pesanan atau tunggu 20 menit tanpa OTP → saldo dikembalikan otomatis ke akun Anda.</p>
+        </div>
+        <div class="about-card">
+          <h3>💬 Butuh Bantuan?</h3>
+          <p>Hubungi admin via Telegram dengan menyertakan Ref transaksi Anda.</p>
+        </div>
       </div>
     </section>
   </main>
-  <footer>© <span id="footYear"></span> ZyanHUB — Surat Kabar Digital.</footer>
+
+  <footer>© <span id="footYear"></span> ZyanHUB — Nokos & App Premium</footer>
 </div>
 
-<!-- AUTH -->
+<!-- AUTH MODAL -->
 <div class="modal-backdrop" id="authModal">
   <div class="modal">
     <button class="modal-close" data-close="authModal">×</button>
@@ -205,21 +692,37 @@ footer{border-top:3px double var(--rule);margin-top:40px;padding:14px 0;text-ali
       <button data-auth-tab="register">Daftar</button>
     </div>
     <form id="loginForm">
-      <div class="field"><label>Username</label><input id="loginUser" type="text" inputmode="latin" autocapitalize="none" required></div>
-      <div class="field"><label>Password</label><input id="loginPass" type="password" required></div>
+      <div class="field">
+        <label for="loginUser">Username</label>
+        <input id="loginUser" type="text" inputmode="latin" autocapitalize="none" required>
+      </div>
+      <div class="field">
+        <label for="loginPass">Password</label>
+        <input id="loginPass" type="password" required>
+      </div>
       <button class="btn full" type="submit" id="loginBtn">Masuk</button>
     </form>
     <form id="registerForm" hidden>
-      <div class="field"><label>Username</label><input id="regUser" type="text" inputmode="latin" autocapitalize="none" required minlength="4" maxlength="20"><span class="hint">4–20 karakter, a-z, 0-9, _.</span></div>
-      <div class="field"><label>Password</label><input id="regPass" type="password" required minlength="6"><span class="hint">Minimal 6 karakter.</span></div>
+      <div class="field">
+        <label for="regUser">Username</label>
+        <input id="regUser" type="text" inputmode="latin" autocapitalize="none" required minlength="4" maxlength="20">
+        <span class="hint">4–20 karakter, hanya a-z, 0-9, _</span>
+      </div>
+      <div class="field">
+        <label for="regPass">Password</label>
+        <input id="regPass" type="password" required minlength="6">
+        <span class="hint">Minimal 6 karakter</span>
+      </div>
       <button class="btn full" type="submit" id="registerBtn">Buat Akun</button>
     </form>
-    <div style="margin-top:14px;text-align:center"><button type="button" class="diag-btn" id="authTestBtn">⚙ Test Koneksi</button></div>
+    <div style="margin-top:16px;text-align:center">
+      <button type="button" class="diag-btn" id="authTestBtn">⚙ Test Koneksi</button>
+    </div>
     <div id="authDiag" class="diag-box"></div>
   </div>
 </div>
 
-<!-- TOPUP -->
+<!-- TOPUP MODAL -->
 <div class="modal-backdrop" id="topupModal">
   <div class="modal">
     <button class="modal-close" data-close="topupModal">×</button>
@@ -228,12 +731,12 @@ footer{border-top:3px double var(--rule);margin-top:40px;padding:14px 0;text-ali
   </div>
 </div>
 
-<!-- ORDER -->
+<!-- ORDER MODAL -->
 <div class="modal-backdrop" id="orderModal">
   <div class="modal">
     <button class="modal-close" data-close="orderModal">×</button>
     <div id="orderHead" class="order-head"></div>
-    <div id="orderBody" class="order-body"></div>
+    <div id="orderBody"></div>
   </div>
 </div>
 
@@ -248,7 +751,7 @@ const $  = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
 function debounce(fn, ms=250){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; }
 function fmtRp(n){ return 'Rp ' + Number(n||0).toLocaleString('id-ID'); }
-function fmtDate(d=new Date()){ try{return d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}catch{return d.toDateString();} }
+function fmtDate(d=new Date()){ try{return d.toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'});}catch{return d.toDateString();} }
 function fmtTime(ts){ try{return new Date(ts).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'});}catch{return new Date(ts).toString();} }
 function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function toast(msg, type='info', ms=3500){
@@ -263,11 +766,11 @@ function setBusy(btn, busy, text){
   else { if (btn.dataset.orig) btn.textContent=btn.dataset.orig; btn.disabled=false; }
 }
 async function copyText(t){
-  try{ await navigator.clipboard.writeText(t); toast('Disalin.','ok'); }
+  try{ await navigator.clipboard.writeText(t); toast('Disalin ke clipboard','ok'); }
   catch{
     const ta=document.createElement('textarea'); ta.value=t;
     ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta);
-    ta.select(); try{ document.execCommand('copy'); toast('Disalin.','ok'); }catch{ toast('Gagal.','error'); }
+    ta.select(); try{ document.execCommand('copy'); toast('Disalin','ok'); }catch{ toast('Gagal menyalin','error'); }
     ta.remove();
   }
 }
@@ -367,7 +870,7 @@ const state = {
   nokos: { server:'app', services:[], filtered:[], rendered:0, loading:false, search:'' }
 };
 
-/* ===================== PREMIUM ===================== */
+/* ===================== PREMIUM APPS ===================== */
 const PREMIUM_APPS = [
   { id:'netflix', name:'Netflix Premium', price:25000, duration:'1 Bulan', icon:'🎬', desc:'1 Profil • HD' },
   { id:'canva',   name:'Canva Pro',       price:15000, duration:'1 Bulan', icon:'🎨', desc:'Desain premium' },
@@ -384,16 +887,17 @@ const PREMIUM_APPS = [
 function renderAuthArea(){
   const el = $('#authArea'); if (!el) return;
   if (state.user){
-    el.innerHTML = `<span class="who">Halo, <b>${escapeHtml(state.user.username)}</b></span>
-      <span class="saldo">Saldo: ${fmtRp(state.saldo)}</span>
+    el.innerHTML = `
+      <span class="who">Halo, <b>${escapeHtml(state.user.username)}</b></span>
+      <span class="saldo">${fmtRp(state.saldo)}</span>
       <button class="topup-btn" id="topupBtn">+ Top Up</button>
       <button class="link-btn" id="logoutBtn">Keluar</button>`;
     $('#logoutBtn').onclick = ()=>{
-      if (confirm('Keluar?')){ clearSession(); state.user=null; state.saldo=0; renderAuthArea(); renderHistory(); toast('Anda keluar.','info'); }
+      if (confirm('Keluar dari akun?')){ clearSession(); state.user=null; state.saldo=0; renderAuthArea(); renderHistory(); toast('Anda telah keluar','info'); }
     };
     $('#topupBtn').onclick = startTopupFlow;
   } else {
-    el.innerHTML = `<button class="link-btn" id="openAuthBtn">Masuk / Daftar</button>`;
+    el.innerHTML = `<button class="topup-btn" id="openAuthBtn">Masuk / Daftar</button>`;
     $('#openAuthBtn').onclick = ()=>openAuth();
   }
 }
@@ -421,9 +925,9 @@ async function refreshSaldo(){
 }
 async function doRegister(username, password){
   username = username.trim().toLowerCase();
-  if (!/^[a-z0-9_]{4,20}$/.test(username)){ toast('Username: 4–20, a-z, 0-9, _.','error'); return false; }
-  if (password.length < 6){ toast('Password minimal 6.','error'); return false; }
-  if (!supabaseReady()){ toast('Supabase belum aktif.','error'); return false; }
+  if (!/^[a-z0-9_]{4,20}$/.test(username)){ toast('Username: 4–20, a-z, 0-9, _','error'); return false; }
+  if (password.length < 6){ toast('Password minimal 6 karakter','error'); return false; }
+  if (!supabaseReady()){ toast('Supabase belum aktif','error'); return false; }
   const btn = $('#registerBtn'); setBusy(btn, true, 'Memproses…');
   try{
     const hash = await hashPassword(username, password);
@@ -432,8 +936,8 @@ async function doRegister(username, password){
       saveSession(username, hash); state.user = loadSession(); state.saldo = 0;
       renderAuthArea();
       tgNotify(`🆕 <b>Registrasi</b>\nUser: <code>${username}</code>\n${fmtTime(Date.now())}`);
-      toast('Akun dibuat!','ok'); closeModal('authModal'); return true;
-    } else if (r === 'exists'){ toast('Username dipakai.','error'); }
+      toast('Akun dibuat! Selamat datang 🎉','ok'); closeModal('authModal'); return true;
+    } else if (r === 'exists'){ toast('Username sudah dipakai','error'); }
     else { toast('Gagal: ' + String(r),'error'); }
   }catch(e){ toast('Gagal: ' + e.message,'error'); }
   finally{ setBusy(btn, false); }
@@ -441,9 +945,9 @@ async function doRegister(username, password){
 }
 async function doLogin(username, password){
   username = username.trim().toLowerCase();
-  if (!username || !password){ toast('Isi username & password.','error'); return false; }
-  if (!canAttempt()){ toast('Terlalu banyak percobaan.','error'); return false; }
-  if (!supabaseReady()){ toast('Supabase belum aktif.','error'); return false; }
+  if (!username || !password){ toast('Isi username & password','error'); return false; }
+  if (!canAttempt()){ toast('Terlalu banyak percobaan. Coba lagi nanti','error'); return false; }
+  if (!supabaseReady()){ toast('Supabase belum aktif','error'); return false; }
   const btn = $('#loginBtn'); setBusy(btn, true, 'Memeriksa…');
   try{
     const hash = await hashPassword(username, password);
@@ -457,8 +961,8 @@ async function doLogin(username, password){
       }catch{ state.saldo = 0; }
       renderAuthArea();
       tgNotify(`🔐 <b>Login</b>\nUser: <code>${username}</code>\n${fmtTime(Date.now())}`);
-      toast('Berhasil masuk!','ok'); closeModal('authModal'); renderHistory(); return true;
-    } else { toast('Username atau password salah.','error'); }
+      toast('Berhasil masuk! 👋','ok'); closeModal('authModal'); renderHistory(); return true;
+    } else { toast('Username atau password salah','error'); }
   }catch(e){ toast('Gagal: ' + e.message,'error'); }
   finally{ setBusy(btn, false); }
   return false;
@@ -472,7 +976,7 @@ async function testSupabase(){
   if (!supabaseReady()){ log('err','✗ Supabase belum diisi'); return; }
   log('ok','✓ Supabase terisi');
   log('', '▶ Payment proxy');
-  if (!paymentReady()){ log('err','✗ PAYMENT_PROXY_BASE belum diisi — top up nonaktif.'); }
+  if (!paymentReady()){ log('err','✗ PAYMENT_PROXY_BASE belum diisi'); }
   else log('ok', '✓ Worker: ' + CONFIG.PAYMENT_PROXY_BASE);
 
   for (const fn of ['login_user','register_user','get_balance','debit_saldo','refund_saldo']){
@@ -482,7 +986,7 @@ async function testSupabase(){
       if (fn==='debit_saldo'){ body.p_amount = 1; body.p_ref = '___diag___'; }
       if (fn==='refund_saldo'){ body.p_order_ref = '___diag___'; }
       await sbRpc(fn, body);
-      log('ok', `✓ ${fn}`);
+      log('ok', `✓ ${fn} OK`);
     }catch(e){
       if (e.message.includes('tidak ada')) log('err', `✗ ${fn} tidak ada — jalankan SQL setup`);
       else log('warn', `⚠ ${fn}: ${e.message.slice(0,100)}`);
@@ -491,7 +995,7 @@ async function testSupabase(){
   log('', 'Selesai.');
 }
 
-/* ===================== NOKOS ===================== */
+/* ===================== NOKOS API ===================== */
 const nokosPatternCache = {};
 function buildNokosUrl(base, action, params, pattern){
   let urlStr;
@@ -527,7 +1031,7 @@ async function nokosFetch(server, action, params={}){
       return data;
     }catch(e){ console.log(`[Nokos ${server}/${pattern}]`, e); lastErr = e; }
   }
-  throw new Error(`${server.toUpperCase()} gagal (${lastStatus||'CORS'}). ${lastErr?lastErr.message:''}. Cek Console.`);
+  throw new Error(`${server.toUpperCase()} gagal (${lastStatus||'CORS'}). ${lastErr?lastErr.message:''}`);
 }
 function pickList(data){
   if (Array.isArray(data)) return data;
@@ -547,9 +1051,12 @@ function normService(s){
   if (!s || typeof s !== 'object') return null;
   const id = s.id ?? s.service_id ?? s.code ?? s.service;
   if (id == null) return null;
-  return { id, name: s.name ?? s.service_name ?? s.nama ?? s.title ?? String(id),
+  return {
+    id,
+    name: s.name ?? s.service_name ?? s.nama ?? s.title ?? String(id),
     price: Number(s.price ?? s.harga ?? s.amount ?? 0),
-    country: s.country ?? s.negara ?? s.region ?? 'ID' };
+    country: s.country ?? s.negara ?? s.region ?? 'ID'
+  };
 }
 async function loadNokosServices(server){
   state.nokos.loading = true;
@@ -561,9 +1068,9 @@ async function loadNokosServices(server){
     const list = pickList(data).map(normService).filter(Boolean);
     state.nokos.services = list; applySearch();
     status.textContent = list.length
-      ? `${list.length} layanan di server ${server.toUpperCase()}.`
+      ? `${list.length} layanan tersedia di server ${server.toUpperCase()}`
       : `Server ${server.toUpperCase()} kosong. Coba server lain.`;
-  }catch(e){ status.textContent = 'Gagal: ' + e.message; }
+  }catch(e){ status.textContent = 'Gagal memuat: ' + e.message; }
   finally{ state.nokos.loading = false; }
 }
 async function nokosOrder(server, serviceId, country){
@@ -599,7 +1106,7 @@ function renderServerPicker(){
     el.appendChild(b);
   });
   const diag = document.createElement('button');
-  diag.className = 'diag-btn'; diag.textContent = '⚙ Test Semua';
+  diag.className = 'diag-btn'; diag.textContent = '⚙ Test';
   diag.onclick = testAllServers;
   el.appendChild(diag);
 }
@@ -649,7 +1156,7 @@ function renderMore(){
     card.innerHTML = `
       <div class="card-icon">📱</div>
       <h3 class="card-title">${escapeHtml(svc.name)}</h3>
-      <div class="card-sub">Negara: ${escapeHtml(String(svc.country))}</div>
+      <div class="card-sub">🌍 ${escapeHtml(String(svc.country))}</div>
       <div class="card-price">${fmtRp(svc.price)}</div>
       <div class="card-actions"><button class="btn sm full" data-order="nokos">Beli</button></div>`;
     card.querySelector('[data-order]').onclick = ()=>startNokosOrderFlow(svc);
@@ -687,11 +1194,11 @@ function pushHistory(entry){
 }
 function renderHistory(){
   const list = $('#historyList'); const kicker = $('#historyKicker');
-  if (!state.user){ kicker.textContent = 'Masuk untuk melihat riwayat.'; list.innerHTML = `<div class="empty">Belum ada akun aktif.</div>`; return; }
+  if (!state.user){ kicker.textContent = 'Masuk untuk melihat riwayat.'; list.innerHTML = `<div class="empty">Belum ada akun aktif. Klik "Masuk / Daftar" di atas.</div>`; return; }
   kicker.textContent = `Transaksi atas nama "${state.user.username}".`;
   let arr = [];
   try{ arr = JSON.parse(localStorage.getItem(historyKey())||'[]'); }catch{}
-  if (!arr.length){ list.innerHTML = `<div class="empty">Belum ada transaksi.</div>`; return; }
+  if (!arr.length){ list.innerHTML = `<div class="empty">Belum ada transaksi. Mulai dengan Top Up atau beli Nokos.</div>`; return; }
   list.innerHTML = '';
   const statusMap = {
     'topup': { cls:'ok', label:'Top Up' },
@@ -711,36 +1218,40 @@ function renderHistory(){
       </div>
       <div class="hi-meta">Ref: ${escapeHtml(it.ref || '—')} • ${fmtTime(it.ts)}</div>
       ${it.amount ? `<div class="hi-meta">Total: ${fmtRp(it.amount)}</div>` : ''}
-      ${it.number ? `<div class="hi-meta">Nomor: <b>${escapeHtml(it.number)}</b>${it.otp?' • OTP: <b>'+escapeHtml(it.otp)+'</b>':''}</div>` : ''}`;
+      ${it.number ? `<div class="hi-meta">Nomor: <b style="color:var(--text)">${escapeHtml(it.number)}</b>${it.otp?' • OTP: <b style="color:var(--ok)">'+escapeHtml(it.otp)+'</b>':''}</div>` : ''}`;
     list.appendChild(div);
   });
 }
 
-/* ===================== PAYMENT (via Worker) ===================== */
+/* ===================== PAYMENT via Worker ===================== */
 async function payCreate(amount, ref, username){
   if (!paymentReady()) throw new Error('Payment belum siap (PAYMENT_PROXY_BASE kosong).');
+  const base = CONFIG.PAYMENT_PROXY_BASE.replace(/\/+$/, '');
+  const url = `${base}/topup`;
+  console.log('[topup] POST', url);
+
   let res;
   try{
-    res = await fetch(`${CONFIG.PAYMENT_PROXY_BASE}/topup`, {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ amount: Number(amount), ref, username })
-    });
-  }catch(e){ throw new Error('Tidak bisa hubungi Worker: ' + e.message); }
+    res = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ amount: Number(amount), ref, username }) });
+  }catch(e){ throw new Error('Tidak bisa hubungi Worker (' + url + '): ' + e.message); }
+
   if (!res.ok){
-    const t = await res.text().catch(()=> '');
-    throw new Error(`Worker HTTP ${res.status}: ${t.slice(0,160)}`);
+    let errBody = ''; try { errBody = await res.text(); } catch {}
+    throw new Error(`Worker HTTP ${res.status} di ${url}\n${errBody.slice(0,300)}`);
   }
   const d = await res.json();
-  if (d.error) throw new Error(d.error);
+  if (d.error) throw new Error('Worker: ' + d.error + (d.detail ? ' — ' + d.detail : ''));
   if (!d.payment_id || !d.qr) throw new Error('Respon Worker tidak lengkap.');
   return { id: d.payment_id, qr: d.qr, expired: d.expired || Date.now()+15*60e3 };
 }
 async function payStatus(id, ref, username){
-  const url = `${CONFIG.PAYMENT_PROXY_BASE}/status?id=${encodeURIComponent(id)}&ref=${encodeURIComponent(ref)}&user=${encodeURIComponent(username)}`;
+  const base = CONFIG.PAYMENT_PROXY_BASE.replace(/\/+$/, '');
+  const url = `${base}/status?id=${encodeURIComponent(id)}&ref=${encodeURIComponent(ref)}&user=${encodeURIComponent(username)}`;
+  console.log('[topup] GET', url);
   let res;
   try{ res = await fetch(url); }
-  catch(e){ throw new Error('Tidak bisa hubungi Worker.'); }
-  if (!res.ok) throw new Error(`Status HTTP ${res.status}`);
+  catch(e){ throw new Error('Tidak bisa hubungi Worker: ' + e.message); }
+  if (!res.ok){ let t=''; try{t=await res.text();}catch{} throw new Error(`Status HTTP ${res.status} di ${url}\n${t.slice(0,200)}`); }
   return res.json();
 }
 function qrImageUrl(qr){
@@ -754,7 +1265,7 @@ let topupPollTimer = null, topupCountdownTimer = null;
 
 function startTopupFlow(){
   if (!state.user){ openAuth('login'); return; }
-  if (!paymentReady()){ toast('Payment belum di-setup. Isi PAYMENT_PROXY_BASE di config.js.','error',6000); return; }
+  if (!paymentReady()){ toast('Payment belum di-setup. Isi PAYMENT_PROXY_BASE di config.js','error',6000); return; }
   topupState = { step:'select', amount: 10000, ref:null, payment:null, error:null };
   $('#topupModal').classList.add('open');
   renderTopup();
@@ -762,7 +1273,7 @@ function startTopupFlow(){
 function renderTopup(){
   const s = topupState; if (!s) return;
   $('#topupHead').innerHTML = `
-    <h3>Top Up Saldo</h3>
+    <h3>💳 Top Up Saldo</h3>
     <div class="ref">${s.ref ? 'Ref: ' + escapeHtml(s.ref) : 'Pilih nominal untuk mulai'}</div>`;
   const body = $('#topupBody');
   switch(s.step){
@@ -778,11 +1289,11 @@ function htmlTopupSelect(){
   const s = topupState;
   const presets = [5000, 10000, 25000, 50000, 100000, 250000];
   return `
-    <div class="saldo-box" style="margin-bottom:14px">
+    <div class="saldo-box" style="margin-bottom:16px">
       <div class="saldo-lbl">Saldo Saat Ini</div>
       <div class="saldo-val">${fmtRp(state.saldo)}</div>
     </div>
-    <div class="label" style="font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);margin-bottom:6px">Pilih Nominal</div>
+    <div class="label" style="font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--text-3);margin-bottom:8px">Pilih Nominal</div>
     <div class="nominal-grid">
       ${presets.map(n=>`<button class="nominal-btn ${s.amount===n?'active':''}" data-nom="${n}">${fmtRp(n)}</button>`).join('')}
     </div>
@@ -791,7 +1302,7 @@ function htmlTopupSelect(){
       <input id="customAmount" type="number" min="1000" step="1000" placeholder="contoh: 15000">
     </div>
     <div class="hint">Saldo ditambahkan otomatis setelah pembayaran QRIS terkonfirmasi.</div>
-    <button class="btn full" data-topup="create" style="margin-top:12px">Buat QRIS — ${fmtRp(s.amount)}</button>`;
+    <button class="btn full" data-topup="create" style="margin-top:14px">Buat QRIS — ${fmtRp(s.amount)}</button>`;
 }
 function htmlTopupPay(){
   const s = topupState;
@@ -800,9 +1311,9 @@ function htmlTopupPay(){
       <div class="label">Scan QRIS</div>
       <div class="pay-box"><img src="${qrImageUrl(s.payment.qr)}" alt="QRIS"></div>
       <div class="countdown" id="topupCountdown">—</div>
-      <div class="hint">Nominal: <b>${fmtRp(s.amount)}</b></div>
+      <div class="hint">Nominal: <b style="color:var(--text)">${fmtRp(s.amount)}</b></div>
     </div>
-    <div class="hint pulse" style="color:var(--warn)">⏳ Menunggu pembayaran…</div>
+    <div class="hint pulse">⏳ Menunggu pembayaran…</div>
     <div style="display:flex;gap:8px;margin-top:14px">
       <button class="btn ghost full" data-topup="check">Cek Status</button>
       <button class="btn ghost full" data-topup="close">Tutup</button>
@@ -810,14 +1321,18 @@ function htmlTopupPay(){
 }
 function htmlTopupDone(){
   return `
-    <div class="ok-msg">✅ Top Up Berhasil<br>Saldo sekarang: <b>${fmtRp(state.saldo)}</b></div>
+    <div class="ok-msg">
+      <div style="font-size:1.5rem;margin-bottom:6px">✅</div>
+      <div style="font-weight:700;margin-bottom:6px">Top Up Berhasil</div>
+      Saldo sekarang: <b>${fmtRp(state.saldo)}</b>
+    </div>
     <div class="hint">Saldo bisa langsung dipakai untuk beli Nokos / App Premium.</div>
-    <button class="btn full" data-topup="close" style="margin-top:12px">Selesai</button>`;
+    <button class="btn full" data-topup="close" style="margin-top:14px">Selesai</button>`;
 }
 function htmlTopupError(){
   return `
     <div class="err-msg">${escapeHtml(topupState.error || 'Terjadi kesalahan.')}</div>
-    <div style="display:flex;gap:8px;margin-top:12px">
+    <div style="display:flex;gap:8px;margin-top:14px">
       <button class="btn ghost full" data-topup="reset">Coba Lagi</button>
       <button class="btn full" data-topup="close">Tutup</button>
     </div>`;
@@ -841,7 +1356,7 @@ function startTopupCountdown(){
     const el = $('#topupCountdown'); if (!el) return;
     const left = Math.max(0, topupState.payment.expired - Date.now());
     if (left <= 0){ el.textContent = 'Kedaluwarsa.'; clearInterval(topupCountdownTimer); clearInterval(topupPollTimer); }
-    else { const m=Math.floor(left/60000), sec=Math.floor((left%60000)/1000); el.textContent = `Sisa: ${m}:${String(sec).padStart(2,'0')}`; }
+    else { const m=Math.floor(left/60000), sec=Math.floor((left%60000)/1000); el.textContent = `⏱ ${m}:${String(sec).padStart(2,'0')}`; }
   };
   tick(); topupCountdownTimer = setInterval(tick, 1000);
 }
@@ -852,10 +1367,7 @@ function startTopupPoll(){
     if (!s || s.step !== 'pay'){ clearInterval(topupPollTimer); return; }
     try{
       const st = await payStatus(s.payment.id, s.ref, state.user.username);
-      if (st.paid){
-        clearInterval(topupPollTimer); clearInterval(topupCountdownTimer);
-        await finalizeTopup(st);
-      }
+      if (st.paid){ clearInterval(topupPollTimer); clearInterval(topupCountdownTimer); await finalizeTopup(st); }
     }catch(e){ /* retry */ }
   }, 5000);
 }
@@ -866,24 +1378,21 @@ async function manualCheckTopup(){
   try{
     const st = await payStatus(s.payment.id, s.ref, state.user.username);
     if (st.paid){ clearInterval(topupPollTimer); clearInterval(topupCountdownTimer); await finalizeTopup(st); }
-    else toast('Belum terbayar.','warn');
+    else toast('Belum terbayar','warn');
   }catch(e){ toast('Gagal cek: ' + e.message,'error'); }
 }
 async function finalizeTopup(st){
-  const s = topupState;
-  if (!s) return;
+  const s = topupState; if (!s) return;
   s.step = 'crediting'; renderTopup();
-  // Refresh saldo dari DB (Worker sudah mengkredit via service role)
   await refreshSaldo();
   if (st.credit?.status === 'ok' || st.credit?.status === 'already' || st.already){
     pushHistory({ type:'topup', title:'Top Up Saldo', ref: s.ref, amount: s.amount });
     tgNotify(`💰 <b>Top Up</b>\nUser: <code>${state.user.username}</code>\nJumlah: ${fmtRp(s.amount)}\nSaldo baru: ${fmtRp(state.saldo)}\nRef: ${s.ref}`);
     s.step = 'done'; renderTopup();
-    toast('Top up berhasil!','ok');
+    toast('Top up berhasil! 🎉','ok');
   } else {
-    // Kadang Worker belum mengkredit (delay). Tetap refresh, minta user cek lagi.
     s.step = 'done'; renderTopup();
-    toast('Pembayaran diterima, saldo akan muncul sebentar lagi.','warn',5000);
+    toast('Pembayaran diterima, saldo muncul sebentar lagi','warn',5000);
   }
 }
 
@@ -892,7 +1401,7 @@ let currentOrder = null;
 let otpTimer = null, otpStartTime = 0;
 
 function clearTimers(){ clearInterval(otpTimer); otpTimer = null; }
-function requireLogin(){ if (state.user) return true; toast('Masuk dulu.','warn'); openAuth('login'); return false; }
+function requireLogin(){ if (state.user) return true; toast('Masuk dulu ya','warn'); openAuth('login'); return false; }
 function startNokosOrderFlow(svc){
   if (!requireLogin()) return;
   if (state.saldo < svc.price){
@@ -925,7 +1434,7 @@ function closeOrderModal(){ clearTimers(); $('#orderModal').classList.remove('op
 function renderOrder(){
   const o = currentOrder; if (!o) return;
   $('#orderHead').innerHTML = `
-    <h3>${o.type==='nokos'?'Pesanan Nokos':'Pesanan Premium'}</h3>
+    <h3>${o.type==='nokos'?'📱 Pesanan Nokos':'⭐ Pesanan Premium'}</h3>
     <div class="ref">Ref: ${escapeHtml(o.ref)}</div>`;
   const body = $('#orderBody');
   switch(o.step){
@@ -940,29 +1449,29 @@ function renderOrder(){
 }
 function htmlConfirm(o){
   return `
-    <div class="saldo-box" style="margin-bottom:12px">
+    <div class="saldo-box" style="margin-bottom:14px">
       <div class="saldo-lbl">Saldo Anda</div>
       <div class="saldo-val">${fmtRp(state.saldo)}</div>
     </div>
     <div class="order-section">
       <div class="label">Layanan</div>
       <div class="value">${escapeHtml(o.service.name)}</div>
-      ${o.type==='nokos'?`<div class="card-sub">Server: ${o.server.toUpperCase()} • Negara: ${escapeHtml(String(o.service.country))}</div>`:`<div class="card-sub">${escapeHtml(o.service.duration)}</div>`}
+      ${o.type==='nokos'?`<div class="card-sub">Server: ${o.server.toUpperCase()} • 🌍 ${escapeHtml(String(o.service.country))}</div>`:`<div class="card-sub">${escapeHtml(o.service.duration)}</div>`}
     </div>
     <div class="order-section">
       <div class="label">Total (dipotong dari saldo)</div>
-      <div class="value" style="color:var(--accent);font-size:1.3rem">${fmtRp(o.amount)}</div>
+      <div class="value" style="color:var(--accent-2);font-size:1.35rem">${fmtRp(o.amount)}</div>
       <div class="card-sub">Sisa: ${fmtRp(state.saldo - o.amount)}</div>
     </div>
     <div class="hint">Auto-refund jika OTP tidak masuk dalam 20 menit atau Anda batalkan.</div>
-    <button class="btn full" data-action="pay-saldo" style="margin-top:12px">Bayar dengan Saldo</button>`;
+    <button class="btn full" data-action="pay-saldo" style="margin-top:14px">Bayar dengan Saldo</button>`;
 }
 function htmlActive(o){
   return `
     <div class="order-section">
       <div class="label">Nomor Virtual</div>
       <div class="number-big">${escapeHtml(o.nokos.number)}</div>
-      <button class="btn ghost sm" data-action="copy" data-copy="${escapeHtml(o.nokos.number)}">Salin</button>
+      <button class="btn ghost sm" data-action="copy" data-copy="${escapeHtml(o.nokos.number)}">Salin Nomor</button>
     </div>
     <div class="order-section">
       <div class="label">Menunggu OTP</div>
@@ -977,7 +1486,7 @@ function htmlDone(o){
       <div class="order-section" style="text-align:center">
         <div class="label">🎉 OTP Diterima</div>
         <div class="otp-big">${escapeHtml(o.nokos.otp)}</div>
-        <button class="btn ghost sm" data-action="copy" data-copy="${escapeHtml(o.nokos.otp)}" style="margin-top:8px">Salin OTP</button>
+        <button class="btn ghost sm" data-action="copy" data-copy="${escapeHtml(o.nokos.otp)}" style="margin-top:4px">Salin OTP</button>
       </div>
       <div class="order-section">
         <div class="label">Nomor</div>
@@ -986,29 +1495,30 @@ function htmlDone(o){
       <button class="btn full" data-action="close" style="margin-top:12px">Selesai</button>`;
   }
   return `
-    <div class="order-section" style="text-align:center">
-      <div class="label">✅ Pesanan Diterima</div>
-      <div class="pulse" style="color:var(--ok)">Admin akan memproses pesanan Anda.</div>
-      <div class="hint">Ref: <b>${escapeHtml(o.ref)}</b></div>
+    <div class="ok-msg">
+      <div style="font-size:1.5rem;margin-bottom:6px">✅</div>
+      <div style="font-weight:700;margin-bottom:6px">Pesanan Diterima</div>
+      Admin akan memproses pesanan Anda.
     </div>
-    <button class="btn full" data-action="close" style="margin-top:12px">Selesai</button>`;
+    <div class="hint">Simpan Ref: <b style="color:var(--text)">${escapeHtml(o.ref)}</b></div>
+    <button class="btn full" data-action="close" style="margin-top:14px">Selesai</button>`;
 }
 function htmlCancelled(o){
   const ok = o.refunded;
   return `
-    <div class="order-section" style="text-align:center">
-      <div class="label">${ok ? '✅ Dibatalkan & Refund Otomatis' : '⚠️ Dibatalkan'}</div>
+    <div class="order-section" style="text-align:center;margin-bottom:12px">
+      <div class="label">${ok ? '✅ Refund Otomatis' : '⚠️ Dibatalkan'}</div>
       ${ok
         ? `<div class="ok-msg">Saldo <b>${fmtRp(o.refundAmount || o.amount)}</b> dikembalikan.<br>Saldo sekarang: <b>${fmtRp(state.saldo)}</b></div>`
         : `<div class="err-msg">Refund gagal. Hubungi admin dengan Ref: ${escapeHtml(o.ref)}</div>`}
       <div class="hint" style="margin-top:8px">Ref: ${escapeHtml(o.ref)}</div>
     </div>
-    <button class="btn full" data-action="close" style="margin-top:12px">Tutup</button>`;
+    <button class="btn full" data-action="close">Tutup</button>`;
 }
 function htmlError(o){
   return `
     <div class="err-msg">${escapeHtml(o.error || 'Kesalahan.')}</div>
-    <button class="btn full" data-action="close" style="margin-top:12px">Tutup</button>`;
+    <button class="btn full" data-action="close" style="margin-top:14px">Tutup</button>`;
 }
 
 async function payWithSaldo(){
@@ -1034,7 +1544,6 @@ async function payWithSaldo(){
           tgNotify(`💳 <b>Nokos (Saldo)</b>\nUser: <code>${state.user.username}</code>\nLayanan: ${o.service.name}\nNomor: <code>${nr.number}</code>\nTotal: ${fmtRp(o.amount)}\nRef: ${o.ref}`);
           renderOrder();
         }catch(e){
-          // Saldo sudah terpotong, tapi nomor gagal. Auto-refund!
           await refundOrder(o);
           o.step = 'error';
           o.error = 'Gagal ambil nomor: ' + e.message + '. Saldo sudah direfund otomatis. Ref: ' + o.ref;
@@ -1072,7 +1581,6 @@ async function refundOrder(o){
       tgNotify(`💸 <b>Refund Otomatis</b>\nUser: <code>${state.user.username}</code>\nRef: ${o.ref}\nJumlah: ${fmtRp(r.refunded)}\nSaldo baru: ${fmtRp(state.saldo)}`);
       return r;
     }
-    if (r.status === 'already') return r;
     return r;
   }catch(e){ return { status:'error', message: e.message }; }
 }
@@ -1084,16 +1592,11 @@ function startOtpPoll(){
     const o = currentOrder;
     if (!o || o.step !== 'active'){ clearInterval(otpTimer); return; }
     const elapsed = Date.now() - otpStartTime;
-
     if (elapsed > 18*60e3 && !o.warned18){
       o.warned18 = true;
       toast('OTP belum masuk. Auto-refund dalam 2 menit…','warn',6000);
     }
-    if (elapsed > 20*60e3){
-      clearInterval(otpTimer);
-      await autoRefundOnTimeout(o);
-      return;
-    }
+    if (elapsed > 20*60e3){ clearInterval(otpTimer); await autoRefundOnTimeout(o); return; }
     try{
       const r = await nokosCheckOtp(o.server, o.nokos.id);
       if (r.otp){
@@ -1128,7 +1631,7 @@ async function cancelNokosOrder(){
   if (!confirm('Batalkan? Saldo dikembalikan otomatis.')) return;
   clearInterval(otpTimer);
   try{ await nokosCancel(o.server, o.nokos.id); }
-  catch(e){ console.warn('cancel API:', e); toast('Cancel provider gagal, refund tetap diproses.','warn',4000); }
+  catch(e){ console.warn('cancel API:', e); toast('Cancel provider gagal, refund tetap diproses','warn',4000); }
   const rf = await refundOrder(o);
   if (rf.status === 'ok' || rf.status === 'already'){
     o.step = 'cancelled'; o.refunded = true; o.refundAmount = Number(rf.refunded) || o.amount;
@@ -1203,7 +1706,6 @@ function bindEvents(){
 /* ===================== INIT ===================== */
 async function init(){
   const now = new Date();
-  $('#miniDate').textContent = fmtDate(now);
   $('#mastheadDate').textContent = fmtDate(now);
   $('#footYear').textContent = now.getFullYear();
 
