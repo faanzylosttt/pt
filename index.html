@@ -489,7 +489,7 @@ const NokosAPI = {
     }catch(e){clearTimeout(t);if(e.name==='AbortError')throw new Error('Timeout 20 detik');throw e}
   },
   async listCountries(server){
-    if (server === 'app') throw new Error('App Premium tidak butuh negara.');
+    if (server === 'app') throw new Error('Server App Premium tidak memiliki daftar negara.');
     const d=await this._call(server,'/countries');
     return(Array.isArray(d)?d:[]).map(c=>({id:String(c.id),code:c.code||'',name:c.name||'',flag:c.flag||c.iso_code||''}))
   },
@@ -544,12 +544,11 @@ const NokosAPI = {
 const PaymentAPI={
   _base(){return CONFIG.PAYMENT_PROXY},
   async _call(path,method='POST',body=null){
-    // Sisipkan API key di URL (didukung oleh Fandirr v2)
     const separator = path.includes('?') ? '&' : '?';
     const url = this._base() + path + separator + 'apikey=' + CONFIG.PAYMENT_KEY;
     
     const ctrl=new AbortController();
-    const t=setTimeout(()=>ctrl.abort(),25000); // 25 detik timeout
+    const t=setTimeout(()=>ctrl.abort(),25000);
     
     try{
       const opts={method, headers:{'Content-Type':'application/json'}, signal:ctrl.signal};
@@ -561,9 +560,8 @@ const PaymentAPI={
       const raw = await res.text();
       let json;
       
-      // Deteksi jika Vercel mengembalikan HTML Error (seperti 404 / 500)
       if (raw.trim().startsWith('<!DOCTYPE html>') || raw.trim().startsWith('<html')) {
-        throw new Error(`Server Gateway tidak merespons dengan benar (HTML diterima).`);
+        throw new Error(`Server Gateway tidak merespons dengan benar.`);
       }
       
       try { json = JSON.parse(raw); } catch { json = { status: 'error', message: raw.slice(0, 100) }; }
@@ -573,7 +571,7 @@ const PaymentAPI={
     }catch(e){
       clearTimeout(t);
       if(e.name==='AbortError') throw new Error('Koneksi timeout (25 detik). Server Fandirr lambat merespons.');
-      if(/Failed to fetch/i.test(e.message)) throw new Error('Gagal terhubung ke Payment Gateway. Periksa koneksi atau proxy Vercel.');
+      if(/Failed to fetch/i.test(e.message)) throw new Error('Gagal terhubung ke Payment Gateway.');
       throw e;
     }
   },
@@ -607,7 +605,8 @@ const PaymentAPI={
 };
 
 /* ═══════════════ STATE ═══════════════ */
-const state={session:null,adminHash:null,currentPage:'home',currentDeposit:null,currentAutoDeposit:null,balanceTimer:null,depositTimer:null,autoPollTimer:null,otpPollTimer:null,adminPollTimer:null,adminOffset:0,loginAttempts:[],historyTab:'deposits',depositMode:'manual',markupPercent: CONFIG.MARKUP_PERCENT || 0,articlesCache:null,adminArticlesCache:null,nokos:{server:'s1',step:'country',country:null,service:null,product:null,countriesCache:{},servicesCache:{},productsCache:{}}};
+// TAMBAHAN: isProcessing untuk mencegah double click
+const state={session:null,adminHash:null,currentPage:'home',currentDeposit:null,currentAutoDeposit:null,balanceTimer:null,depositTimer:null,autoPollTimer:null,otpPollTimer:null,adminPollTimer:null,adminOffset:0,loginAttempts:[],historyTab:'deposits',depositMode:'manual',markupPercent: CONFIG.MARKUP_PERCENT || 0,articlesCache:null,adminArticlesCache:null,isProcessing:false,nokos:{server:'s1',step:'country',country:null,service:null,product:null,countriesCache:{},servicesCache:{},productsCache:{}}};
 const LS_SESSION='zyanhub_session';
 const SERVERS=['s1','s2','s3','s4','s5','s6','s7','app'];
 const saveSession=s=>{try{localStorage.setItem(LS_SESSION,JSON.stringify(s))}catch{}};
@@ -778,6 +777,9 @@ function renderDepositPage(){
   if(state.currentAutoDeposit&&state.depositMode==='auto')renderAutoDeposit(state.currentAutoDeposit);
 }
 function switchDepositMode(m){
+  // Cegah ganti mode saat sedang memproses
+  if(state.isProcessing) return toast('Harap tunggu proses sebelumnya selesai','info');
+  
   state.depositMode=m;$$('#deposit-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));
   $('#deposit-mode-manual').style.display=m==='manual'?'block':'none';
   $('#deposit-mode-auto').style.display=m==='auto'?'block':'none';
@@ -847,16 +849,28 @@ async function refreshActiveDeposit(){
   }catch(e){console.warn('refresh deposit err:',e)}
 }
 
-/* ═══════════════ AUTO DEPOSIT (FANDIRR) ═══════════════ */
+/* ═══════════════ AUTO DEPOSIT (FANDIRR FIXED & ANTI-SPAM) ═══════════════ */
 async function createDepositAuto(amount){
-  try{
-    if(!state.session)throw new Error('Silakan login dulu');
-    if(!amount||Number(amount)<CONFIG.DEPOSIT_MIN)throw new Error('Minimal '+rupiah(CONFIG.DEPOSIT_MIN));
-    
-    // 1. Minta QRIS ke Fandirr via proxy api/pay.js
+  // 1. LOCK SISTEM: Cegah double click
+  if (state.isProcessing) return;
+  if(!state.session) return toast('Silakan login dulu','error');
+  if(!amount||Number(amount)<CONFIG.DEPOSIT_MIN) return toast('Minimal '+rupiah(CONFIG.DEPOSIT_MIN),'error');
+
+  state.isProcessing = true;
+
+  try {
+    // 2. BERSIHKAN TRANSAKSI LAMA (Jika ada yang belum dibayar)
+    if (state.currentAutoDeposit && state.currentAutoDeposit.status === 'pending' && state.currentAutoDeposit.pay_id) {
+      console.log('Membatalkan transaksi lama yang belum dibayar...');
+      await PaymentAPI.cancel(state.currentAutoDeposit.pay_id).catch(()=>{});
+      stopAutoPoll();
+      state.currentAutoDeposit = null;
+    }
+
+    // 3. MINTA QRIS BARU
     const pay = await PaymentAPI.createQris(amount);
     
-    // 2. Catat di database Supabase
+    // 4. CATAT KE DATABASE
     const dep = await rpc('create_auto_deposit', {
         p_u: state.session.username, 
         p_h: state.session.hash, 
@@ -866,7 +880,7 @@ async function createDepositAuto(amount){
     
     if(!dep?.id) throw new Error('Gagal catat deposit di server');
     
-    // 3. Tampilkan UI QRIS
+    // 5. TAMPILKAN UI
     state.currentAutoDeposit = {
         id: dep.id, 
         amount: Number(amount), 
@@ -880,10 +894,14 @@ async function createDepositAuto(amount){
     
     renderAutoDeposit(state.currentAutoDeposit);
     startAutoPoll(state.currentAutoDeposit.id, pay.id);
-    toast('QRIS Otomatis dibuat!', 'success');
-  }catch(e){
+    toast('QRIS Otomatis siap!', 'success');
+
+  } catch(e) {
     console.error('createDepositAuto error:', e);
     toast('Gagal QRIS: ' + (e.message || 'Error'), 'error');
+  } finally {
+    // 6. BUKA LOCK SISTEM
+    state.isProcessing = false;
   }
 }
 
@@ -908,7 +926,6 @@ function renderAutoDeposit(dep){
       <div class="detail">Termasuk kode unik ${esc(dep.unique_code || '-')}</div>
     </div>
     <div class="qris-wrap">
-      <!-- GAMBAR QR DENGAN FALLBACK -->
       <img src="${esc(dep.pay_qr)}" alt="QRIS" onclick="window.open('${esc(dep.pay_qr)}', '_blank')" onerror="this.style.display='none'; document.getElementById('qr-fallback').style.display='block'" style="cursor:pointer">
       
       <div id="qr-fallback" style="display:none; padding:12px; background:#fff3c8; border:2px dashed var(--gold-deep); border-radius:4px; margin-bottom:12px;">
@@ -1054,7 +1071,6 @@ function nokosResetToServer(server){
   $$('.server-tab').forEach(b=>b.classList.toggle('active',b.dataset.s===server));
   updateBreadcrumb();
   
-  // FIX: Jika server 'app', langsung ke step service tanpa pilih negara
   if(server === 'app'){
     state.nokos.country = {id:'app', name:'App Premium'};
     nokosShowStep('service');
@@ -1403,25 +1419,31 @@ document.addEventListener('DOMContentLoaded',async()=>{
 
   $$('#deposit-tabs button').forEach(b=>b.addEventListener('click',()=>switchDepositMode(b.dataset.mode)));
 
-  // Deposit buttons
+  // Deposit buttons with anti-spam lock
   document.addEventListener('click', async e=>{
     const btnManual=e.target.closest('#deposit-create-btn');
     if(btnManual){
+      if(state.isProcessing) return; // Kunci
       const cu=Number($('#deposit-custom').value||0);
       const ch=$('#deposit-chips .chip.active');
       const a=cu||(ch?Number(ch.textContent.replace(/[^\d]/g,'')):0);
       if(!a){toast('Pilih nominal dulu','error');return}
+      
+      state.isProcessing = true;
       setBtnLoading(btnManual,true,'Membuat…');
       try{await createDeposit(a)}
       catch(e){console.error('manual click err:',e);toast('Gagal: '+(e.message||'Error'),'error')}
-      finally{setBtnLoading(btnManual,false)}
+      finally{setBtnLoading(btnManual,false); state.isProcessing = false;}
     }
     const btnAuto=e.target.closest('#deposit-auto-btn');
     if(btnAuto){
+      if(state.isProcessing) return; // Kunci
       const cu=Number($('#deposit-auto-custom').value||0);
       const ch=$('#deposit-auto-chips .chip.active');
       const a=cu||(ch?Number(ch.textContent.replace(/[^\d]/g,'')):0);
       if(!a){toast('Pilih nominal dulu','error');return}
+      
+      // state.isProcessing diatur di dalam createDepositAuto
       setBtnLoading(btnAuto,true,'QRIS…');
       try{await createDepositAuto(a)}
       catch(e){console.error('auto click err:',e);toast('Gagal: '+(e.message||'Error'),'error')}
@@ -1468,7 +1490,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
   $('#test-balance-btn')?.addEventListener('click',async()=>{const srv=$('#test-server').value,out=$('#test-result');out.innerHTML='<div class="center"><div class="spinner"></div> Cek saldo…</div>';try{const r=await NokosAPI.balance(srv);out.innerHTML=`<p><span class="badge success">OK</span> Saldo <strong>${esc(srv)}</strong>: ${r.currency} ${Number(r.balance).toLocaleString('id-ID')}</p>`}catch(e){out.innerHTML=`<p><span class="badge rejected">GAGAL</span> ${esc(e.message)}</p>`}});
   $('#test-countries-btn')?.addEventListener('click',async()=>{const srv=$('#test-server').value,out=$('#test-result');out.innerHTML='<div class="center"><div class="spinner"></div> Ambil countries…</div>';try{const arr=await NokosAPI.listCountries(srv);out.innerHTML=`<p><span class="badge success">OK</span> ${arr.length} negara</p><pre class="debug">${esc(JSON.stringify(arr.slice(0,5),null,2))}</pre>`}catch(e){out.innerHTML=`<p><span class="badge rejected">GAGAL</span> ${esc(e.message)}</p>`}});
 
-  // Load settings before rendering UI
   await loadAppSettings();
 
   const s=loadSession();
