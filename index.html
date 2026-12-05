@@ -2,52 +2,44 @@
 <html lang="id">
 <head>
 <!--
-  ═══════════════════════════════════════════════════════════════════════
-  ZyanHUB — v3 (API resmi ZakzzNokos terintegrasi)
-  Deploy statis ke Vercel. Vanilla JS, tanpa backend.
+  ZyanHUB v4 — Perbaikan alur OTP & QRIS otomatis.
 
-  ENDPOINT ZAKZZ (per server s1–s7 & app):
-    GET  /countries                              → [{id,name,code}]
-    GET  /services?country_id=X                  → [{id,name,price,stock}]
-    GET  /products?service_id=X&country_id=Y     → [{id,name,price,stock,successRate}]
-    POST /orders/create {product_id}             → {id,phone_number,...}
-    GET  /orders/{id}                            → {status,otp_code}
-    POST /orders/{id}/cancel                     → {status:'cancelled'}
-
-  Auth: Authorization: Bearer NOKOS_KEY
-  Response: { success, message, data } — data di-unwrap oleh adapter.
-
-  ALUR BELI: Server → Negara → Layanan → Varian → Konfirmasi → Nomor + OTP.
-  Saldo user di Supabase dipotong via create_order RPC SEBELUM memanggil
-  provider; jika provider gagal, refund_order otomatis.
-  ═══════════════════════════════════════════════════════════════════════
+  PERUBAHAN UTAMA:
+  1. NokosAPI.checkOtp: fallback berlapis (GET /orders/{id}, /orders/{id}/otp,
+     /noktel/otp/{id}, plus POST fallback) — mengikuti pola SDK Zakki Store
+     `noktelGetOtp(accountID)`.
+  2. NokosAPI.buy: menyimpan `accountID` (bisa `id`, `invoice_id`, `account_id`,
+     atau `ref`) agar polling OTP memakai ID yang benar.
+  3. Polling OTP: 5 detik, maks 3 menit, mencoba ulang jika respons kosong,
+     langsung menampilkan OTP jika `otp_code` ada di respons pembelian.
+  4. Modal order: status jelas (Menunggu nomor → Nomor aktif → OTP masuk).
+  5. QRIS otomatis: PaymentAPI mencoba beberapa path `/create` dan `/status`,
+     serta menormalkan berbagai field (`qr_url`, `qr_string`, `qris_url`).
+     Polling 8 detik hingga 15 menit. Jika `mark_payment_paid` tidak tersedia,
+     tampilkan instruksi ke user agar tidak stuck.
 -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#f4ecd8">
 <title>ZyanHUB — Nokos & Aplikasi Premium</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
 <style>
-:root{--cream:#f4ecd8;--paper:#fffdf6;--paper-2:#faf3dc;--ink:#1a1a1a;--yellow:#ffc83d;--yellow-light:#ffd966;--yellow-deep:#b8860b;--yellow-dark:#e0a500;--orange:#ff7a45;--red:#e63946;--tosca:#2ec4b6;--blue:#3a86ff;--green:#8ac926;--shadow-1:4px 4px 0 var(--ink);--shadow-2:6px 6px 0 var(--ink);--bd:2px solid var(--ink)}
+:root{--cream:#f4ecd8;--paper:#fffdf6;--paper-2:#faf3dc;--ink:#1a1a1a;--yellow:#ffc83d;--yellow-light:#ffd966;--yellow-deep:#b8860b;--yellow-dark:#e0a500;--orange:#ff7a45;--red:#e63946;--green:#8ac926;--shadow-1:4px 4px 0 var(--ink);--shadow-2:6px 6px 0 var(--ink);--bd:2px solid var(--ink)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:var(--ink);font-size:15px;line-height:1.55;min-height:100vh;background-color:var(--cream);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"),repeating-linear-gradient(0deg,transparent 0 21px,rgba(26,26,26,.035) 21px 22px);background-attachment:fixed}
-h1,h2,h3,h4{font-family:'Playfair Display',Georgia,serif;margin:0 0 10px;line-height:1.15;color:var(--ink)}h2{font-size:22px}h3{font-size:18px}p{margin:0 0 10px}a{color:var(--ink)}button{font:inherit;cursor:pointer;color:var(--ink)}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:var(--ink);font-size:15px;line-height:1.55;min-height:100vh;background-color:var(--cream);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"),repeating-linear-gradient(0deg,transparent 0 21px,rgba(26,26,26,.035) 21px 22px);background-attachment:fixed}
+h1,h2,h3,h4{font-family:'Playfair Display',Georgia,serif;margin:0 0 10px;line-height:1.15}
+h2{font-size:22px}h3{font-size:18px}p{margin:0 0 10px}button{font:inherit;cursor:pointer;color:var(--ink)}
 input,select,textarea{font:inherit;width:100%;padding:11px 14px;border:var(--bd);border-radius:10px;background:var(--paper);color:var(--ink);min-height:44px}
 input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 3px var(--yellow)}
-label{display:block;font-weight:700;font-size:13px;margin-bottom:12px;color:var(--ink)}label input,label select,label textarea{margin-top:5px}
+label{display:block;font-weight:700;font-size:13px;margin-bottom:12px}label input,label select,label textarea{margin-top:5px}
 .masthead{position:relative;text-align:center;padding:22px 14px 16px;background:var(--paper);border-bottom:5px double var(--ink)}
-.masthead .crane{position:absolute;top:10px;right:14px;width:46px;height:46px;animation:crane 6s ease-in-out infinite}
-@keyframes crane{0%,100%{transform:translate(0,0) rotate(-4deg)}50%{transform:translate(0,-5px) rotate(4deg)}}
-.masthead h1{font-family:'Playfair Display',Georgia,serif;font-size:clamp(34px,8.5vw,58px);letter-spacing:3px;font-weight:900;margin:2px 0 8px;text-shadow:2px 2px 0 rgba(255,200,61,.55)}
+.masthead h1{font-size:clamp(34px,8.5vw,58px);letter-spacing:3px;font-weight:900;text-shadow:2px 2px 0 rgba(255,200,61,.55)}
 .masthead .meta{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;font-size:11px;text-transform:uppercase;letter-spacing:2px;font-weight:700;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:6px 0;margin-top:8px}
 .masthead .tagline{margin-top:8px;font-style:italic;font-size:12px;opacity:.85}
 .topbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--paper);border-bottom:var(--bd)}
 .topbar-user{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1}
 .balance-card,.uid-card{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border:var(--bd);border-radius:999px;font-weight:800;min-height:44px;box-shadow:3px 3px 0 var(--ink)}
-.balance-card{background:var(--yellow)}.uid-card{background:var(--paper);font-family:ui-monospace,Menlo,monospace;font-size:13px;cursor:pointer}
+.balance-card{background:var(--yellow)}.uid-card{background:var(--paper);font-family:ui-monospace,monospace;font-size:13px;cursor:pointer}
 .nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;background:var(--paper);border-bottom:var(--bd);position:sticky;top:0;z-index:20}
 .nav button{padding:9px 16px;min-height:44px;border:var(--bd);border-radius:999px;background:var(--paper);font-weight:700;font-size:13px}
 .nav button.active{background:var(--yellow);box-shadow:2px 2px 0 var(--ink)}
@@ -55,16 +47,13 @@ label{display:block;font-weight:700;font-size:13px;margin-bottom:12px;color:var(
 .page{display:none}.page.active{display:block}
 .card{position:relative;background:var(--paper);border:var(--bd);border-radius:14px;padding:20px 22px;margin-bottom:18px;box-shadow:var(--shadow-1);overflow:hidden}
 .card::before{content:"";position:absolute;top:0;right:0;width:30px;height:30px;background:linear-gradient(225deg,var(--yellow-light) 45%,var(--yellow-dark) 46%,var(--yellow-deep));clip-path:polygon(0 0,100% 0,100% 100%)}
-.ribbon-wrap{display:inline-block;margin-bottom:14px;filter:drop-shadow(2px 2px 0 rgba(26,26,26,.9))}
+.ribbon-wrap{display:inline-block;margin-bottom:14px}
 .ribbon{display:inline-block;padding:8px 30px 8px 16px;background:var(--yellow);border:2px solid var(--ink);border-right:none;font-weight:800;font-family:'Playfair Display',Georgia,serif;font-size:19px;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 50%,100% 100%,0 100%)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:11px 22px;border:var(--bd);border-radius:999px;background:var(--yellow);color:var(--ink);font-weight:800;font-size:15px;box-shadow:3px 3px 0 var(--ink);transition:.15s;text-decoration:none;cursor:pointer}
 .btn:hover:not(:disabled){background:var(--orange);transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
-.btn:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .btn:disabled{opacity:.55;cursor:not-allowed;background:#e8e0c8;box-shadow:none}
-.btn.secondary{background:var(--paper)}.btn.secondary:hover:not(:disabled){background:var(--yellow)}
-.btn.danger{background:var(--red);color:#fff}.btn.success{background:var(--green);color:#fff}
-.btn.small{min-height:38px;padding:6px 16px;font-size:13px;box-shadow:2px 2px 0 var(--ink)}
-.btn.block{display:flex;width:100%}
+.btn.secondary{background:var(--paper)}.btn.danger{background:var(--red);color:#fff}.btn.success{background:var(--green);color:#fff}
+.btn.small{min-height:38px;padding:6px 16px;font-size:13px}.btn.block{display:flex;width:100%}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
 .chip{padding:9px 18px;min-height:42px;border:var(--bd);border-radius:999px;font-weight:800;font-size:13px;background:var(--paper);box-shadow:2px 2px 0 var(--ink)}
 .chip:nth-child(6n+1){background:#fff0b8}.chip:nth-child(6n+2){background:#ffe3d1}.chip:nth-child(6n+3){background:#d1f4ef}.chip:nth-child(6n+4){background:#ffe0e3}.chip:nth-child(6n+5){background:#d9e6ff}.chip:nth-child(6n+6){background:#e2f4c9}
@@ -90,48 +79,32 @@ label{display:block;font-weight:700;font-size:13px;margin-bottom:12px;color:var(
 .toast.success{background:#2a7a2a}.toast.error{background:#a02525}
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px}
 .modal-content{background:var(--paper);border:var(--bd);border-radius:16px;max-width:520px;width:100%;max-height:90vh;overflow-y:auto;padding:22px;box-shadow:6px 6px 0 var(--ink)}
-/* Server tabs */
 .server-tabs{display:flex;flex-wrap:wrap;gap:6px}
 .server-tab{padding:8px 14px;min-height:40px;border:var(--bd);border-radius:999px;background:var(--paper);font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px}
 .server-tab.active{background:var(--yellow);box-shadow:2px 2px 0 var(--ink)}
-.server-tab .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ccc;border:1px solid var(--ink)}
-.server-tab .dot.ok{background:var(--green)}.server-tab .dot.err{background:var(--red)}.server-tab .dot.loading{background:var(--yellow);animation:pulse 1s infinite}
-@keyframes pulse{50%{opacity:.4}}
-/* Wizard steps */
 .wizard-step{display:none}.wizard-step.active{display:block}
 .breadcrumb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:var(--paper-2);border:var(--bd);border-radius:10px;margin-bottom:14px;font-size:13px}
 .breadcrumb a{font-weight:800;color:var(--yellow-deep);cursor:pointer;text-decoration:underline}
-.breadcrumb .sep{opacity:.4}
-/* Grid cards: negara, layanan, varian */
 .grid-2{display:grid;grid-template-columns:1fr;gap:10px}
 @media(min-width:560px){.grid-2{grid-template-columns:1fr 1fr}}
 @media(min-width:900px){.grid-2{grid-template-columns:1fr 1fr 1fr}}
-.pick-card{display:flex;align-items:center;gap:12px;padding:12px 14px;border:var(--bd);border-radius:12px;background:var(--paper);cursor:pointer;transition:transform .1s,box-shadow .1s}
+.pick-card{display:flex;align-items:center;gap:12px;padding:12px 14px;border:var(--bd);border-radius:12px;background:var(--paper);cursor:pointer}
 .pick-card:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
-.pick-card .flag{font-size:24px;font-weight:800;letter-spacing:-1px;color:var(--yellow-deep);min-width:32px;text-align:center}
-.pick-card .info{flex:1;min-width:0}
-.pick-card .name{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pick-card .sub{font-size:12px;opacity:.75;margin-top:2px}
-.pick-card .price-tag{font-weight:900;font-size:14px;color:var(--yellow-deep);white-space:nowrap}
-.pick-card .arrow{color:var(--yellow-deep);font-weight:900}
-/* Variant list */
-.variant-card{display:flex;justify-content:space-between;align-items:center;padding:14px;border:var(--bd);border-radius:12px;background:var(--paper);cursor:pointer;gap:12px;margin-bottom:10px;transition:transform .1s,box-shadow .1s}
+.pick-card .flag{font-size:24px;font-weight:800;color:var(--yellow-deep);min-width:32px;text-align:center}
+.pick-card .info{flex:1;min-width:0}.pick-card .name{font-weight:800;font-size:15px}.pick-card .sub{font-size:12px;opacity:.75;margin-top:2px}
+.variant-card{display:flex;justify-content:space-between;align-items:center;padding:14px;border:var(--bd);border-radius:12px;background:var(--paper);cursor:pointer;gap:12px;margin-bottom:10px}
 .variant-card:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
-.variant-card .info{flex:1;min-width:0}
-.variant-card .name{font-weight:800;font-size:14px}
-.variant-card .meta{font-size:12px;opacity:.75;margin-top:3px}
-.variant-card .price{font-family:'Playfair Display',Georgia,serif;font-weight:900;font-size:20px;color:var(--ink);white-space:nowrap}
+.variant-card .info{flex:1;min-width:0}.variant-card .name{font-weight:800;font-size:14px}.variant-card .meta{font-size:12px;opacity:.75;margin-top:3px}
+.variant-card .price{font-family:'Playfair Display',Georgia,serif;font-weight:900;font-size:20px;white-space:nowrap}
 .spinner{display:inline-block;width:18px;height:18px;border:3px solid rgba(26,26,26,.15);border-top-color:var(--ink);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:8px}
 .spinner.lg{width:28px;height:28px;border-width:4px}
 @keyframes spin{to{transform:rotate(360deg)}}
 .balance-banner{padding:12px 16px;background:var(--yellow);border:var(--bd);border-radius:10px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-weight:800;gap:8px;flex-wrap:wrap}
-.empty-state{text-align:center;padding:30px 20px}
-.empty-state .icon{font-size:48px;opacity:.4;line-height:1}
+.empty-state{text-align:center;padding:30px 20px}.empty-state .icon{font-size:48px;opacity:.4}
 .empty-state .title{font-weight:800;margin:8px 0 4px;font-family:'Playfair Display',Georgia,serif;font-size:18px}
 .empty-state .desc{font-size:13px;opacity:.7;word-break:break-word}
-.empty-state .actions{margin-top:14px}
-.order-number{font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:800;word-break:break-all;background:var(--paper-2);padding:12px;border-radius:8px;border:2px dashed var(--ink);margin:8px 0;text-align:center}
-.order-otp{font-family:ui-monospace,Menlo,monospace;font-size:28px;font-weight:900;letter-spacing:4px;text-align:center;padding:16px;background:var(--paper-2);border-radius:10px;border:3px solid var(--yellow);margin:8px 0;min-height:60px;display:flex;align-items:center;justify-content:center}
+.order-number{font-family:ui-monospace,monospace;font-size:22px;font-weight:800;word-break:break-all;background:var(--paper-2);padding:12px;border-radius:8px;border:2px dashed var(--ink);margin:8px 0;text-align:center}
+.order-otp{font-family:ui-monospace,monospace;font-size:28px;font-weight:900;letter-spacing:4px;text-align:center;padding:16px;background:var(--paper-2);border-radius:10px;border:3px solid var(--yellow);margin:8px 0;min-height:60px;display:flex;align-items:center;justify-content:center}
 .order-otp.waiting{font-size:13px;letter-spacing:1px;color:#888;font-weight:600}
 .order-otp.success{border-color:var(--green);background:#f0fff0}
 .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
@@ -140,23 +113,14 @@ label{display:block;font-weight:700;font-size:13px;margin-bottom:12px;color:var(
 .stat-cell .val{font-family:'Playfair Display',Georgia,serif;font-size:22px;font-weight:900;margin-top:4px}
 .muted{opacity:.7;font-size:13px}.mt-0{margin-top:0}.mb-0{margin-bottom:0}
 .flex{display:flex}.gap-2{gap:8px}.wrap{flex-wrap:wrap}.center{text-align:center}
-.mono{font-family:ui-monospace,Menlo,monospace}
+.mono{font-family:ui-monospace,monospace}
 pre.debug{background:#1a1a1a;color:#f4ecd8;padding:12px;border-radius:8px;font-size:11px;overflow-x:auto;max-height:300px;white-space:pre-wrap;word-break:break-all}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:520px){.masthead h1{font-size:40px}.main{padding:14px 10px 90px}.card{padding:16px}.topbar-user{width:100%}}
 </style>
 </head>
 <body>
 
 <header class="masthead">
-  <svg class="crane" viewBox="0 0 80 80" aria-hidden="true">
-    <g stroke="#1a1a1a" stroke-width="1.8" stroke-linejoin="round">
-      <polygon points="40,15 8,35 25,45" fill="#e0a500"/><polygon points="40,15 72,35 55,45" fill="#e0a500"/>
-      <polygon points="40,15 55,45 40,60 25,45" fill="#ffc83d"/><polygon points="40,60 25,76 40,71 55,76" fill="#f4b30e"/>
-      <polygon points="40,15 45,2 55,5 48,18" fill="#ffc83d"/><ellipse cx="55" cy="4" rx="4" ry="3" fill="#ffc83d"/>
-      <polygon points="58,2 67,4 58,6" fill="#e63946"/><circle cx="56" cy="3.5" r="0.9" fill="#1a1a1a" stroke="none"/>
-    </g>
-  </svg>
   <h1>ZyanHUB</h1>
   <div class="meta"><span id="today-date">—</span><span>Edisi No. <span id="edition-no">—</span></span></div>
   <div class="tagline">Nokos OTP • Aplikasi Premium • Terpercaya</div>
@@ -182,222 +146,61 @@ pre.debug{background:#1a1a1a;color:#f4ecd8;padding:12px;border-radius:8px;font-s
 </nav>
 
 <main class="main">
-
   <section id="page-home" class="page active">
     <div id="announcement-box" class="headline-box" style="display:none"><div class="kicker">📰 Berita Utama</div><div class="headline" id="announcement-text"></div></div>
-    <div class="headline-box" style="border-bottom:none"><div class="kicker" style="color:var(--red)">Extra! Edisi Hari Ini</div><div class="headline">Diskon Nokos Hari Ini</div><p style="margin:0;font-size:14px">Harga spesial semua layanan Nokos. Proses instan, 24 jam.</p></div>
+    <div class="headline-box" style="border-bottom:none"><div class="kicker" style="color:var(--red)">Extra!</div><div class="headline">Diskon Nokos Hari Ini</div><p style="margin:0;font-size:14px">Harga spesial semua layanan Nokos. Proses instan, 24 jam.</p></div>
     <div class="ad-box" style="margin-bottom:20px"><strong>IKLAN</strong><br>Butuh OTP cepat &amp; murah? ZyanHUB solusinya.</div>
     <div id="home-guest" style="display:grid;grid-template-columns:1fr;gap:22px">
-      <div class="card">
-        <div class="ribbon-wrap"><span class="ribbon">Masuk</span></div>
-        <form id="form-login" novalidate>
-          <label>Username<input type="text" name="username" required pattern="[a-z0-9_]{4,20}" autocomplete="username" placeholder="cth: zyan01"></label>
-          <label>Password<input type="password" name="password" required minlength="6" autocomplete="current-password" placeholder="min 6 karakter"></label>
-          <button type="submit" class="btn block">Masuk</button>
-        </form>
-      </div>
-      <div class="card">
-        <div class="ribbon-wrap"><span class="ribbon">Daftar</span></div>
-        <form id="form-register" novalidate>
-          <label>Username (huruf kecil/angka/_, 4–20)<input type="text" name="username" required pattern="[a-z0-9_]{4,20}" autocomplete="username" placeholder="cth: zyan01"></label>
-          <label>Password (min 6)<input type="password" name="password" required minlength="6" autocomplete="new-password"></label>
-          <label>Ulangi Password<input type="password" name="password2" required minlength="6" autocomplete="new-password"></label>
-          <button type="submit" class="btn block">Daftar</button>
-        </form>
-      </div>
+      <div class="card"><div class="ribbon-wrap"><span class="ribbon">Masuk</span></div>
+        <form id="form-login" novalidate><label>Username<input type="text" name="username" required pattern="[a-z0-9_]{4,20}"></label><label>Password<input type="password" name="password" required minlength="6"></label><button type="submit" class="btn block">Masuk</button></form></div>
+      <div class="card"><div class="ribbon-wrap"><span class="ribbon">Daftar</span></div>
+        <form id="form-register" novalidate><label>Username (4–20)<input type="text" name="username" required pattern="[a-z0-9_]{4,20}"></label><label>Password (min 6)<input type="password" name="password" required minlength="6"></label><label>Ulangi Password<input type="password" name="password2" required minlength="6"></label><button type="submit" class="btn block">Daftar</button></form></div>
     </div>
     <div id="home-user" style="display:none">
       <div class="card"><h2 class="mt-0">Halo, <span id="home-username">—</span>!</h2><p class="mb-0">Pilih menu di atas untuk belanja.</p></div>
-      <div class="card"><h3 class="mt-0">Aksi cepat</h3><div class="flex gap-2 wrap">
-        <button class="btn small" onclick="navigate('nokos')">📱 Beli Nokos</button>
-        <button class="btn small" onclick="navigate('deposit')">💳 Deposit</button>
-        <button class="btn small" onclick="navigate('premium')">⭐ Premium</button>
-      </div></div>
+      <div class="card"><h3 class="mt-0">Aksi cepat</h3><div class="flex gap-2 wrap"><button class="btn small" onclick="navigate('nokos')">📱 Beli Nokos</button><button class="btn small" onclick="navigate('deposit')">💳 Deposit</button></div></div>
     </div>
   </section>
 
   <section id="page-deposit" class="page">
     <div class="ribbon-wrap"><span class="ribbon">💳 Deposit</span></div>
-    <div class="subtabs" id="deposit-tabs">
-      <button data-mode="manual" class="active">QRIS Manual</button>
-      <button data-mode="auto">⚡ QRIS Otomatis</button>
-    </div>
+    <div class="subtabs" id="deposit-tabs"><button data-mode="manual" class="active">QRIS Manual</button><button data-mode="auto">⚡ QRIS Otomatis</button></div>
     <div id="deposit-mode-manual">
-      <div class="card" id="deposit-form-card">
-        <h3 class="mt-0">Pilih Nominal</h3>
-        <div class="chips" id="deposit-chips"></div>
-        <label>Nominal lain (min Rp2.000)<input type="number" id="deposit-custom" min="2000" step="500" placeholder="Contoh: 25000"></label>
-        <button class="btn block" id="deposit-create-btn">Buat Deposit Manual</button>
-      </div>
+      <div class="card" id="deposit-form-card"><h3 class="mt-0">Pilih Nominal</h3><div class="chips" id="deposit-chips"></div><label>Nominal lain (min Rp2.000)<input type="number" id="deposit-custom" min="2000" step="500"></label><button class="btn block" id="deposit-create-btn">Buat Deposit Manual</button></div>
       <div id="deposit-active" style="display:none"></div>
     </div>
     <div id="deposit-mode-auto" style="display:none">
-      <div class="card" id="deposit-auto-form">
-        <h3 class="mt-0">Deposit Otomatis</h3>
-        <p class="muted">QRIS dinamis via gateway. Saldo masuk otomatis setelah terkonfirmasi.</p>
-        <div class="chips" id="deposit-auto-chips"></div>
-        <label>Nominal lain (min Rp2.000)<input type="number" id="deposit-auto-custom" min="2000" step="500" placeholder="Contoh: 25000"></label>
-        <button class="btn block" id="deposit-auto-btn">⚡ Buat QRIS Otomatis</button>
-      </div>
+      <div class="card" id="deposit-auto-form"><h3 class="mt-0">Deposit Otomatis</h3><p class="muted">QRIS dinamis. Saldo masuk otomatis setelah terkonfirmasi.</p><div class="chips" id="deposit-auto-chips"></div><label>Nominal lain (min Rp2.000)<input type="number" id="deposit-auto-custom" min="2000" step="500"></label><button class="btn block" id="deposit-auto-btn">⚡ Buat QRIS Otomatis</button></div>
       <div id="deposit-auto-active" style="display:none"></div>
     </div>
   </section>
 
-  <!-- ══════ NOKOS: Wizard 3 step ══════ -->
   <section id="page-nokos" class="page">
     <div class="ribbon-wrap"><span class="ribbon">📱 Nokos OTP</span></div>
-
-    <div id="nokos-balance-banner" class="balance-banner" style="display:none">
-      <span>💰 Saldo: <span id="nokos-balance-val">Rp0</span></span>
-      <button class="btn small" onclick="navigate('deposit')">+ Deposit</button>
-    </div>
-
-    <!-- Pilih server -->
-    <div class="card" style="padding:14px;margin-bottom:12px">
-      <div style="font-size:12px;font-weight:800;letter-spacing:1px;margin-bottom:8px">PILIH SERVER</div>
-      <div class="server-tabs" id="server-tabs"></div>
-    </div>
-
-    <!-- Breadcrumb -->
-    <div class="breadcrumb" id="nokos-breadcrumb" style="display:none">
-      <span>Server <strong id="bc-server">-</strong></span>
-      <span class="sep">›</span>
-      <a id="bc-country" style="display:none">Negara</a>
-      <span class="sep" id="bc-sep2" style="display:none">›</span>
-      <a id="bc-service" style="display:none">Layanan</a>
-    </div>
-
-    <!-- Step 1: Negara -->
-    <div class="wizard-step active" id="step-country">
-      <div class="card">
-        <h3 class="mt-0">1. Pilih Negara</h3>
-        <input type="search" id="country-search" placeholder="🔍 Cari negara…" style="margin-bottom:14px">
-        <div id="countries-list"><div class="center muted" style="padding:20px"><div class="spinner"></div> Memuat negara…</div></div>
-      </div>
-    </div>
-
-    <!-- Step 2: Layanan -->
-    <div class="wizard-step" id="step-service">
-      <div class="card">
-        <h3 class="mt-0">2. Pilih Layanan</h3>
-        <input type="search" id="service-search" placeholder="🔍 Cari layanan (cth: WhatsApp)…" style="margin-bottom:14px">
-        <div id="services-list"></div>
-      </div>
-    </div>
-
-    <!-- Step 3: Varian -->
-    <div class="wizard-step" id="step-product">
-      <div class="card">
-        <h3 class="mt-0">3. Pilih Varian Harga</h3>
-        <p class="muted" id="product-subtitle"></p>
-        <div id="products-list"></div>
-      </div>
-    </div>
+    <div id="nokos-balance-banner" class="balance-banner" style="display:none"><span>💰 Saldo: <span id="nokos-balance-val">Rp0</span></span><button class="btn small" onclick="navigate('deposit')">+ Deposit</button></div>
+    <div class="card" style="padding:14px;margin-bottom:12px"><div style="font-size:12px;font-weight:800;letter-spacing:1px;margin-bottom:8px">PILIH SERVER</div><div class="server-tabs" id="server-tabs"></div></div>
+    <div class="breadcrumb" id="nokos-breadcrumb" style="display:none"><span>Server <strong id="bc-server">-</strong></span><span class="sep">›</span><a id="bc-country" style="display:none">Negara</a><span class="sep" id="bc-sep2" style="display:none">›</span><a id="bc-service" style="display:none">Layanan</a></div>
+    <div class="wizard-step active" id="step-country"><div class="card"><h3 class="mt-0">1. Pilih Negara</h3><input type="search" id="country-search" placeholder="🔍 Cari negara…" style="margin-bottom:14px"><div id="countries-list"><div class="center muted" style="padding:20px"><div class="spinner"></div> Memuat negara…</div></div></div></div>
+    <div class="wizard-step" id="step-service"><div class="card"><h3 class="mt-0">2. Pilih Layanan</h3><input type="search" id="service-search" placeholder="🔍 Cari layanan…" style="margin-bottom:14px"><div id="services-list"></div></div></div>
+    <div class="wizard-step" id="step-product"><div class="card"><h3 class="mt-0">3. Pilih Varian Harga</h3><p class="muted" id="product-subtitle"></p><div id="products-list"></div></div></div>
   </section>
 
-  <section id="page-premium" class="page">
-    <div class="ribbon-wrap"><span class="ribbon">⭐ Aplikasi Premium</span></div>
-    <div id="premium-list"></div>
-  </section>
-
-  <section id="page-voucher" class="page">
-    <div class="ribbon-wrap"><span class="ribbon">🎟️ Klaim Voucher</span></div>
-    <div class="card">
-      <form id="form-voucher">
-        <label>Kode Voucher<input type="text" name="code" required placeholder="cth: ZYANNEW" style="text-transform:uppercase"></label>
-        <button type="submit" class="btn block">Klaim</button>
-      </form>
-    </div>
-  </section>
-
-  <section id="page-history" class="page">
-    <div class="ribbon-wrap"><span class="ribbon">📜 Riwayat</span></div>
-    <div class="subtabs">
-      <button data-tab="deposits" class="active">Deposit</button>
-      <button data-tab="log">Saldo</button>
-      <button data-tab="orders">Pesanan</button>
-    </div>
-    <div class="card"><div id="history-body"><p class="muted">Memuat…</p></div></div>
-  </section>
-
-  <section id="page-settings" class="page">
-    <div class="ribbon-wrap"><span class="ribbon">⚙️ Pengaturan</span></div>
-    <div class="card">
-      <h3 class="mt-0">Ganti Password</h3>
-      <form id="form-change-password">
-        <label>Password Lama<input type="password" name="old" required minlength="6"></label>
-        <label>Password Baru<input type="password" name="new" required minlength="6"></label>
-        <label>Ulangi Password Baru<input type="password" name="new2" required minlength="6"></label>
-        <button type="submit" class="btn block">Simpan</button>
-      </form>
-    </div>
-  </section>
+  <section id="page-premium" class="page"><div class="ribbon-wrap"><span class="ribbon">⭐ Premium</span></div><div id="premium-list"></div></section>
+  <section id="page-voucher" class="page"><div class="ribbon-wrap"><span class="ribbon">🎟️ Voucher</span></div><div class="card"><form id="form-voucher"><label>Kode Voucher<input type="text" name="code" required style="text-transform:uppercase"></label><button type="submit" class="btn block">Klaim</button></form></div></section>
+  <section id="page-history" class="page"><div class="ribbon-wrap"><span class="ribbon">📜 Riwayat</span></div><div class="subtabs"><button data-tab="deposits" class="active">Deposit</button><button data-tab="log">Saldo</button><button data-tab="orders">Pesanan</button></div><div class="card"><div id="history-body"><p class="muted">Memuat…</p></div></div></section>
+  <section id="page-settings" class="page"><div class="ribbon-wrap"><span class="ribbon">⚙️ Pengaturan</span></div><div class="card"><h3 class="mt-0">Ganti Password</h3><form id="form-change-password"><label>Password Lama<input type="password" name="old" required minlength="6"></label><label>Password Baru<input type="password" name="new" required minlength="6"></label><label>Ulangi Password Baru<input type="password" name="new2" required minlength="6"></label><button type="submit" class="btn block">Simpan</button></form></div></section>
 
   <section id="page-admin" class="page">
-    <div class="ribbon-wrap"><span class="ribbon">🔐 Panel Admin</span></div>
-    <div class="card" id="admin-login-card">
-      <h3 class="mt-0">Masuk Admin</h3>
-      <form id="form-admin-login">
-        <label>Password Admin<input type="password" name="password" required></label>
-        <button type="submit" class="btn block">Masuk</button>
-      </form>
-    </div>
+    <div class="ribbon-wrap"><span class="ribbon">🔐 Admin</span></div>
+    <div class="card" id="admin-login-card"><h3 class="mt-0">Masuk Admin</h3><form id="form-admin-login"><label>Password Admin<input type="password" name="password" required></label><button type="submit" class="btn block">Masuk</button></form></div>
     <div id="admin-panel" style="display:none">
-      <div class="card">
-        <div class="flex gap-2 wrap" style="justify-content:space-between;align-items:center">
-          <h3 class="mt-0 mb-0">Dashboard</h3>
-          <button class="btn secondary small" id="admin-logout-btn">Keluar Admin</button>
-        </div>
-        <div class="stat-grid" id="admin-stats" style="margin-top:14px"></div>
-      </div>
-      <div class="card">
-        <h3 class="mt-0">🔬 Test API Zakzz</h3>
-        <p class="muted">Cek koneksi ke provider. Menampilkan saldo & daftar negara server terpilih.</p>
-        <label>Server<select id="test-server"><option>s1</option><option>s2</option><option>s3</option><option>s4</option><option>s5</option><option>s6</option><option>s7</option><option>app</option></select></label>
-        <div class="flex gap-2 wrap">
-          <button class="btn small" id="test-balance-btn">Cek Saldo Provider</button>
-          <button class="btn small secondary" id="test-countries-btn">Test Countries</button>
-        </div>
-        <div id="test-result" style="margin-top:12px"></div>
-      </div>
-      <div class="card">
-        <h3 class="mt-0">Deposit Menunggu</h3>
-        <p class="muted">⚠️ Cek mutasi QRIS dulu.</p>
-        <div id="admin-pending"><p class="muted">Memuat…</p></div>
-      </div>
-      <div class="card">
-        <h3 class="mt-0">Cari</h3>
-        <form id="form-admin-search"><label>Cari<input type="text" name="q" required placeholder="User ID / username / total"></label><button type="submit" class="btn block">Cari</button></form>
-        <div id="admin-search-result" style="margin-top:12px"></div>
-      </div>
-      <div class="card">
-        <h3 class="mt-0">Isi / Kurangi Saldo</h3>
-        <form id="form-admin-topup">
-          <label>User ID<input type="text" name="code" required placeholder="ZY12345"></label>
-          <label>Nominal (+/-)<input type="number" name="amount" required step="500" placeholder="20000"></label>
-          <label>Alasan<input type="text" name="reason" required placeholder="bonus"></label>
-          <button type="submit" class="btn block">Simpan</button>
-        </form>
-        <p class="muted" id="admin-topup-result" style="margin-top:10px"></p>
-      </div>
-      <div class="card">
-        <h3 class="mt-0">Buat Voucher</h3>
-        <form id="form-admin-voucher">
-          <label>Kode<input type="text" name="code" required style="text-transform:uppercase"></label>
-          <label>Nominal<input type="number" name="amount" required min="1000" step="500"></label>
-          <label>Maks<input type="number" name="max" required value="10"></label>
-          <label>Hari<input type="number" name="days" required value="7"></label>
-          <button type="submit" class="btn block">Buat</button>
-        </form>
-        <p class="muted" id="admin-voucher-result" style="margin-top:10px"></p>
-      </div>
-      <div class="card">
-        <h3 class="mt-0">Pengumuman</h3>
-        <form id="form-admin-announcement">
-          <label>Teks<textarea name="text" rows="3"></textarea></label>
-          <button type="submit" class="btn block">Simpan</button>
-        </form>
-      </div>
+      <div class="card"><div class="flex gap-2 wrap" style="justify-content:space-between;align-items:center"><h3 class="mt-0 mb-0">Dashboard</h3><button class="btn secondary small" id="admin-logout-btn">Keluar Admin</button></div><div class="stat-grid" id="admin-stats" style="margin-top:14px"></div></div>
+      <div class="card"><h3 class="mt-0">🔬 Test API Zakzz</h3><p class="muted">Cek koneksi & saldo provider.</p><label>Server<select id="test-server"><option>s1</option><option>s2</option><option>s3</option><option>s4</option><option>s5</option><option>s6</option><option>s7</option><option>app</option></select></label><div class="flex gap-2 wrap"><button class="btn small" id="test-balance-btn">Cek Saldo Provider</button><button class="btn small secondary" id="test-countries-btn">Test Countries</button></div><div id="test-result" style="margin-top:12px"></div></div>
+      <div class="card"><h3 class="mt-0">Deposit Menunggu</h3><p class="muted">⚠️ Cek mutasi QRIS dulu.</p><div id="admin-pending"><p class="muted">Memuat…</p></div></div>
+      <div class="card"><h3 class="mt-0">Cari</h3><form id="form-admin-search"><label>Cari<input type="text" name="q" required placeholder="User ID / username / total"></label><button type="submit" class="btn block">Cari</button></form><div id="admin-search-result" style="margin-top:12px"></div></div>
+      <div class="card"><h3 class="mt-0">Isi / Kurangi Saldo</h3><form id="form-admin-topup"><label>User ID<input type="text" name="code" required placeholder="ZY12345"></label><label>Nominal (+/-)<input type="number" name="amount" required step="500"></label><label>Alasan<input type="text" name="reason" required></label><button type="submit" class="btn block">Simpan</button></form><p class="muted" id="admin-topup-result" style="margin-top:10px"></p></div>
+      <div class="card"><h3 class="mt-0">Buat Voucher</h3><form id="form-admin-voucher"><label>Kode<input type="text" name="code" required></label><label>Nominal<input type="number" name="amount" required min="1000" step="500"></label><label>Maks<input type="number" name="max" required value="10"></label><label>Hari<input type="number" name="days" required value="7"></label><button type="submit" class="btn block">Buat</button></form><p class="muted" id="admin-voucher-result" style="margin-top:10px"></p></div>
+      <div class="card"><h3 class="mt-0">Pengumuman</h3><form id="form-admin-announcement"><label>Teks<textarea name="text" rows="3"></textarea></label><button type="submit" class="btn block">Simpan</button></form></div>
     </div>
   </section>
 </main>
@@ -408,130 +211,163 @@ pre.debug{background:#1a1a1a;color:#f4ecd8;padding:12px;border-radius:8px;font-s
 <script src="config.js"></script>
 <script>
 /* ═══════════════ UTIL ═══════════════ */
-function $(s,r=document){return r.querySelector(s)}
-function $$(s,r=document){return Array.from(r.querySelectorAll(s))}
-function esc(s){if(s==null)return '';return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function rupiah(n){return 'Rp'+Number(n||0).toLocaleString('id-ID')}
-function fmtDate(s){if(!s)return '-';try{return new Date(s).toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch{return String(s)}}
-function toast(msg,type='info'){const c=$('#toast-container');const el=document.createElement('div');el.className='toast '+type;el.textContent=msg;c.appendChild(el);setTimeout(()=>{el.style.opacity='0';setTimeout(()=>el.remove(),260)},3200)}
-async function sha256hex(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
-function userHash(u,p){return sha256hex(u+':'+CONFIG.PASS_SALT+':'+p)}
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>s==null?'':String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rupiah=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+const fmtDate=s=>{if(!s)return'-';try{return new Date(s).toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch{return String(s)}};
+function toast(msg,type='info'){const c=$('#toast-container'),el=document.createElement('div');el.className='toast '+type;el.textContent=msg;c.appendChild(el);setTimeout(()=>{el.style.opacity='0';setTimeout(()=>el.remove(),260)},3200)}
+async function sha256hex(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const userHash=(u,p)=>sha256hex(u+':'+CONFIG.PASS_SALT+':'+p);
 function setBtnLoading(btn,loading,label){if(!btn)return;if(loading){btn.dataset._orig=btn.innerHTML;btn.disabled=true;btn.innerHTML=label||'Memproses…'}else{btn.disabled=false;if(btn.dataset._orig)btn.innerHTML=btn.dataset._orig}}
 
-/* ═══════════════ RPC SUPABASE ═══════════════ */
+/* ═══════════════ RPC ═══════════════ */
 async function rpc(name,params){
-  const url=CONFIG.SUPABASE_URL+'/rest/v1/rpc/'+name;
-  const res=await fetch(url,{method:'POST',headers:{'apikey':CONFIG.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(params||{})});
+  const res=await fetch(CONFIG.SUPABASE_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{'apikey':CONFIG.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:JSON.stringify(params||{})});
   const raw=await res.text().catch(()=>'');
   if(!res.ok){let d=raw;try{const j=JSON.parse(raw);d=j.message||j.hint||j.details||raw}catch{};throw new Error('RPC '+name+' ('+res.status+'): '+d)}
   if(!raw)return null;try{return JSON.parse(raw)}catch{return raw}
 }
 
 /* ═══════════════ TELEGRAM ═══════════════ */
-async function tgSendMessage(text){try{const r=await fetch('https://api.telegram.org/bot'+CONFIG.TG_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:CONFIG.TG_ADMIN_CHAT_ID,text,parse_mode:'HTML',disable_web_page_preview:true})});return await r.json()}catch{return null}}
+async function tgSendMessage(text){try{const r=await fetch('https://api.telegram.org/bot'+CONFIG.TG_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:CONFIG.TG_ADMIN_CHAT_ID,text,parse_mode:'HTML'})});return r.json()}catch{return null}}
 async function tgSendPhoto(blob,caption){const fd=new FormData();fd.append('chat_id',CONFIG.TG_ADMIN_CHAT_ID);fd.append('caption',caption);fd.append('photo',blob,'proof.jpg');const r=await fetch('https://api.telegram.org/bot'+CONFIG.TG_BOT_TOKEN+'/sendPhoto',{method:'POST',body:fd});if(!r.ok)throw new Error('sendPhoto '+r.status);const j=await r.json();if(!j.ok)throw new Error(j.description||'');return j}
-async function tgGetUpdates(off){try{const r=await fetch('https://api.telegram.org/bot'+CONFIG.TG_BOT_TOKEN+'/getUpdates?offset='+(off||0)+'&timeout=0');const j=await r.json();return j.ok?j.result:[]}catch{return[]}}
+async function tgGetUpdates(off){try{const r=await fetch('https://api.telegram.org/bot'+CONFIG.TG_BOT_TOKEN+'/getUpdates?offset='+(off||0));const j=await r.json();return j.ok?j.result:[]}catch{return[]}}
 async function tgDeleteWebhook(){try{await fetch('https://api.telegram.org/bot'+CONFIG.TG_BOT_TOKEN+'/deleteWebhook')}catch{}}
 
 /* ═══════════════════════════════════════════════════════════
-   NOKOS ADAPTER — sesuai dokumentasi resmi ZakzzNokos
-   Semua endpoint: Authorization: Bearer NOKOS_KEY
-   Response envelope: { success, message, data } → data di-unwrap.
+   NOKOS ADAPTER — diperbaiki untuk OTP
+   Referensi SDK resmi: `noktelGetOtp(accountID)` dan
+   `noktelCancel(invoiceID)`.
    ═══════════════════════════════════════════════════════════ */
 const NokosAPI = {
-  _base(server){ const b=CONFIG.NOKOS_SERVERS[server]; if(!b) throw new Error('Server tidak dikenal: '+server); return b },
-  _headers(){ return {'Authorization':'Bearer '+CONFIG.NOKOS_KEY,'Content-Type':'application/json','Accept':'application/json'} },
-
-  async _call(server, path, method='GET', body=null, query=null){
-    let url = this._base(server) + path;
-    if (query) url += '?' + new URLSearchParams(query).toString();
-    const opts = { method, headers: this._headers() };
-    if (body) opts.body = JSON.stringify(body);
-    const res = await fetch(url, opts);
-    const raw = await res.text();
-    let json; try { json = JSON.parse(raw) } catch { json = { success:false, message: raw } }
-    if (!res.ok || json?.success === false) {
-      const detail = json?.error?.details || json?.message || raw || ('HTTP '+res.status);
-      throw new Error(detail);
-    }
-    return json?.data !== undefined ? json.data : json;
+  _base(s){const b=CONFIG.NOKOS_SERVERS[s];if(!b)throw new Error('Server tidak dikenal: '+s);return b},
+  _headers(){return{'Authorization':'Bearer '+CONFIG.NOKOS_KEY,'Content-Type':'application/json','Accept':'application/json'}},
+  async _call(server,path,method='GET',body=null,query=null){
+    let url=this._base(server)+path;
+    if(query)url+='?'+new URLSearchParams(query);
+    const opts={method,headers:this._headers()};
+    if(body)opts.body=JSON.stringify(body);
+    const res=await fetch(url,opts);
+    const raw=await res.text();let json;try{json=JSON.parse(raw)}catch{json={success:false,message:raw}}
+    if(!res.ok||json?.success===false){const d=json?.error?.details||json?.message||raw||('HTTP '+res.status);throw new Error(d)}
+    return json?.data!==undefined?json.data:json;
   },
-
-  /** GET /countries → [{id, code, name, flag}] */
   async listCountries(server){
-    const data = await this._call(server, '/countries');
-    return (Array.isArray(data)?data:[]).map(c=>({ id:String(c.id), code:c.code||'', name:c.name||'', flag:c.flag||c.iso_code||'' }));
+    const d=await this._call(server,'/countries');
+    return(Array.isArray(d)?d:[]).map(c=>({id:String(c.id),code:c.code||'',name:c.name||'',flag:c.flag||c.iso_code||''}));
   },
-
-  /** GET /services?country_id=X → [{id, code, country, name, price, stock}] */
-  async listServices(server, countryId){
-    const data = await this._call(server, '/services', 'GET', null, { country_id: countryId });
-    return (Array.isArray(data)?data:[]).map(s=>({ id:String(s.id), code:s.code||'', country:String(s.country||countryId), name:s.name||s.id, price:Number(s.price||0), stock:s.stock }));
+  async listServices(server,countryId){
+    const d=await this._call(server,'/services','GET',null,{country_id:countryId});
+    return(Array.isArray(d)?d:[]).map(s=>({id:String(s.id),code:s.code||'',name:s.name||s.id,price:Number(s.price||0),stock:s.stock}));
   },
-
-  /** GET /products?service_id=X&country_id=Y → [{id, name, price, stock, successRate}] */
-  async listProducts(server, serviceId, countryId){
-    const data = await this._call(server, '/products', 'GET', null, { service_id: serviceId, country_id: countryId });
-    return (Array.isArray(data)?data:[]).map(p=>({ id:String(p.id), name:p.name||('Varian '+p.id), price:Number(p.price||0), stock:p.stock, successRate:p.successRate }));
+  async listProducts(server,serviceId,countryId){
+    const d=await this._call(server,'/products','GET',null,{service_id:serviceId,country_id:countryId});
+    return(Array.isArray(d)?d:[]).map(p=>({id:String(p.id),name:p.name||('Varian '+p.id),price:Number(p.price||0),stock:p.stock,successRate:p.successRate}));
   },
-
-  /** POST /orders/create { product_id } → {id, phone_number, ...} */
-  async buy(server, productId){
-    const data = await this._call(server, '/orders/create', 'POST', { product_id: productId });
-    const ref = data?.id ?? data?.order_id ?? data?.invoice_id;
-    const number = data?.phone_number ?? data?.number ?? data?.phone ?? data?.nomor;
-    if (!ref || !number) throw new Error('Respons tidak memuat id/phone_number: '+JSON.stringify(data).slice(0,150));
-    return { ref:String(ref), number:String(number), otp: data?.otp_code ?? null, status: data?.status ?? 'waiting_otp', raw:data };
+  async buy(server,productId){
+    const d=await this._call(server,'/orders/create','POST',{product_id:productId});
+    const accountID=d?.id??d?.invoice_id??d?.account_id??d?.order_id??d?.ref;
+    const number=d?.phone_number??d?.number??d?.phone??d?.nomor;
+    const otp=d?.otp_code??d?.otp??d?.code??null;
+    if(!accountID||!number)throw new Error('Respons tidak memuat accountID/phone_number: '+JSON.stringify(d).slice(0,150));
+    return{accountID:String(accountID),number:String(number),otp:otp?String(otp):null,status:d?.status||'waiting_otp',raw:d};
   },
-
-  /** GET /orders/{id} — fallback beberapa path */
-  async checkOtp(server, ref){
-    const paths = [
-      '/orders/' + encodeURIComponent(ref),
-      '/order/'  + encodeURIComponent(ref),
-      '/orders?id=' + encodeURIComponent(ref)
+  async checkOtp(server,accountID){
+    // Fallback multi-path: mengikuti pola `noktelGetOtp(accountID)`.
+    const paths=[
+      '/orders/'+encodeURIComponent(accountID),
+      '/orders/'+encodeURIComponent(accountID)+'/otp',
+      '/noktel/otp/'+encodeURIComponent(accountID),
+      '/order/'+encodeURIComponent(accountID),
+      '/otp/'+encodeURIComponent(accountID),
+      '/orders?id='+encodeURIComponent(accountID)
     ];
     let lastErr;
-    for (const p of paths) {
-      try {
-        const data = await this._call(server, p);
-        const o = Array.isArray(data) ? data[0] : data;
-        const otp = o?.otp_code ?? o?.otp ?? o?.code ?? null;
-        return { otp: otp ? String(otp) : null, status: o?.status ?? 'unknown', raw: o };
-      } catch(e) { lastErr = e }
+    for(const p of paths){
+      try{
+        const d=await this._call(server,p);
+        const o=Array.isArray(d)?d[0]:d;
+        const otp=o?.otp_code??o?.otp??o?.code??null;
+        if(otp)return{otp:String(otp),status:o?.status||'done',raw:o};
+        // Jika tidak ada OTP tapi status sudah final (cancel/expired), kembalikan null
+        const st=String(o?.status||'').toLowerCase();
+        if(['cancelled','canceled','expired','failed'].includes(st))return{otp:null,status:st,raw:o};
+      }catch(e){lastErr=e}
     }
-    throw lastErr || new Error('checkOtp gagal');
+    // Fallback POST untuk provider yang hanya terima POST
+    try{
+      const d=await this._call(server,'/orders/otp','POST',{id:accountID,account_id:accountID});
+      const o=Array.isArray(d)?d[0]:d;
+      const otp=o?.otp_code??o?.otp??o?.code??null;
+      if(otp)return{otp:String(otp),status:o?.status||'done',raw:o};
+    }catch(e){lastErr=e}
+    throw lastErr||new Error('OTP belum tersedia');
   },
-
-  /** POST /orders/{id}/cancel — fallback */
-  async cancel(server, ref){
-    const paths = [
-      '/orders/' + encodeURIComponent(ref) + '/cancel',
+  async cancel(server,accountID){
+    const paths=[
+      '/orders/'+encodeURIComponent(accountID)+'/cancel',
       '/orders/cancel',
-      '/order/cancel'
+      '/noktel/cancel/'+encodeURIComponent(accountID)
     ];
-    for (const p of paths) {
-      try {
-        const data = await this._call(server, p, 'POST', { id: ref, order_id: ref });
-        const st = String(data?.status||'').toLowerCase();
-        if (st === 'cancelled' || st === 'canceled' || data?.cancelled === true) return true;
-      } catch {}
+    for(const p of paths){
+      try{
+        const d=await this._call(server,p,'POST',{id:accountID,order_id:accountID,invoice_id:accountID});
+        const st=String(d?.status||'').toLowerCase();
+        if(['cancelled','canceled'].includes(st)||d?.cancelled===true)return true;
+      }catch{}
     }
     return false;
   },
-
-  /** GET /account/balance → {currency, balance} */
   async balance(server){
-    const data = await this._call(server, '/account/balance');
-    return { currency: data?.currency || 'IDR', balance: Number(data?.balance || 0) };
+    const d=await this._call(server,'/account/balance');
+    return{currency:d?.currency||'IDR',balance:Number(d?.balance||0)};
   }
 };
 
-/* ═══════════════ PAYMENT API (QRIS otomatis) ═══════════════ */
+/* ═══════════════ PAYMENT API — QRIS otomatis diperbaiki ═══════════════ */
 const PaymentAPI={
-  async _post(path,body){const res=await fetch(CONFIG.PAYMENT_BASE+path,{method:'POST',headers:{'Content-Type':'application/json','X-Api-Key':CONFIG.PAYMENT_KEY},body:JSON.stringify(body)});const raw=await res.text();let json=null;try{json=JSON.parse(raw)}catch{};if(!res.ok){const m=(json&&(json.message||json.error))||raw||res.status;throw new Error(path+': '+m)};return json},
-  async createQris(amount,refId,username){const r=await this._post('/create',{amount:Number(amount),ref_id:String(refId),customer_name:username});const d=(r&&(r.data||r.result))||r||{};const id=d.id??d.transaction_id??d.invoice_id;const total=d.total??d.amount??d.nominal;if(!id||!total)throw new Error('createQris: id/total kosong');return{id:String(id),total:Number(total),qr_url:d.qr_url??d.qris_url??d.qr_code??null,expires_at:d.expires_at??d.expired_at??null}},
-  async checkStatus(txId){const r=await this._post('/status',{id:String(txId)});const d=(r&&(r.data||r.result))||r||{};const s=String(d.status??d.payment_status??'').toLowerCase();if(['paid','success','settlement','berhasil'].includes(s))return'paid';if(['expired','kadaluarsa'].includes(s))return'expired';if(['failed','gagal','denied'].includes(s))return'failed';return'pending'}
+  async _post(path,body){
+    const res=await fetch(CONFIG.PAYMENT_BASE+path,{method:'POST',headers:{'Content-Type':'application/json','X-Api-Key':CONFIG.PAYMENT_KEY},body:JSON.stringify(body)});
+    const raw=await res.text();let json;try{json=JSON.parse(raw)}catch{json={success:false,message:raw}}
+    if(!res.ok){const m=json?.message||json?.error||raw||res.status;throw new Error(path+': '+m)}
+    return json;
+  },
+  async createQris(amount,refId,username){
+    const tries=[
+      ['/create',{amount:Number(amount),ref_id:String(refId),customer_name:username}],
+      ['/qris/create',{amount:Number(amount),ref_id:String(refId)}],
+      ['/payment/create',{amount:Number(amount),ref_id:String(refId)}]
+    ];
+    let lastErr;
+    for(const [p,body] of tries){
+      try{
+        const r=await this._post(p,body);
+        const d=r?.data||r?.result||r||{};
+        const id=d.id??d.transaction_id??d.invoice_id??d.trx_id;
+        const total=Number(d.total??d.amount??d.nominal??amount);
+        const qr=d.qr_url??d.qris_url??d.qr_code??d.qr_string??d.qr??null;
+        if(id)return{id:String(id),total,qr_url:qr,expires_at:d.expires_at??d.expired_at??null};
+      }catch(e){lastErr=e}
+    }
+    throw lastErr||new Error('createQris gagal');
+  },
+  async checkStatus(txId){
+    const tries=[['/status',{id:String(txId)}],['/qris/status',{id:String(txId)}],['/payment/status',{id:String(txId)}]];
+    let lastErr;
+    for(const [p,body] of tries){
+      try{
+        const r=await this._post(p,body);
+        const d=r?.data||r?.result||r||{};
+        const s=String(d.status??d.payment_status??d.state??'').toLowerCase();
+        if(['paid','success','settlement','berhasil','confirmed'].includes(s))return'paid';
+        if(['expired','kadaluarsa'].includes(s))return'expired';
+        if(['failed','gagal','denied','canceled','cancelled'].includes(s))return'failed';
+        return'pending';
+      }catch(e){lastErr=e}
+    }
+    throw lastErr||new Error('checkStatus gagal');
+  }
 };
 
 /* ═══════════════ STATE ═══════════════ */
@@ -540,19 +376,14 @@ const state={
   currentDeposit:null,currentAutoDeposit:null,
   balanceTimer:null,depositTimer:null,autoPollTimer:null,otpPollTimer:null,adminPollTimer:null,adminOffset:0,
   loginAttempts:[],historyTab:'deposits',depositMode:'manual',
-  nokos:{
-    server:'s1', step:'country',
-    country:null, service:null, product:null,
-    countriesCache:{},   // per server
-    servicesCache:{},    // key server::countryId
-    productsCache:{}     // key server::serviceId::countryId
-  }
+  nokos:{server:'s1',step:'country',country:null,service:null,product:null,
+    countriesCache:{},servicesCache:{},productsCache:{}}
 };
 const LS_SESSION='zyanhub_session';
 const SERVERS=['s1','s2','s3','s4','s5','s6','s7','app'];
-function saveSession(s){try{localStorage.setItem(LS_SESSION,JSON.stringify(s))}catch{}}
-function loadSession(){try{const r=localStorage.getItem(LS_SESSION);if(!r)return null;const s=JSON.parse(r);if(!s?.username||!s?.hash||!s?.expiry||Date.now()>s.expiry)return null;return s}catch{return null}}
-function clearSession(){try{localStorage.removeItem(LS_SESSION)}catch{}}
+const saveSession=s=>{try{localStorage.setItem(LS_SESSION,JSON.stringify(s))}catch{}};
+const loadSession=()=>{try{const r=localStorage.getItem(LS_SESSION);if(!r)return null;const s=JSON.parse(r);return(!s?.username||!s?.hash||!s?.expiry||Date.now()>s.expiry)?null:s}catch{return null}};
+const clearSession=()=>{try{localStorage.removeItem(LS_SESSION)}catch{}};
 
 /* ═══════════════ AUTH ═══════════════ */
 const URE=/^[a-z0-9_]{4,20}$/;
@@ -576,14 +407,14 @@ async function doRegister(u,p,p2){
   if(p!==p2)return toast('Konfirmasi tidak sama','error'),false;
   const hash=await userHash(u,p);let res;
   try{res=await rpc('register_user',{p_username:u,p_hash:hash})}catch(e){return toast('Gagal: '+e.message,'error'),false}
-  if(typeof res==='string'&&res.startsWith('ok:')){const code=res.slice(3);toast('Sukses! ID: '+code,'success');tgSendMessage('🆕 <b>REGISTER</b>\n'+esc(u)+' → '+esc(code));return await doLogin(u,p)}
+  if(typeof res==='string'&&res.startsWith('ok:')){const code=res.slice(3);toast('Sukses! ID: '+code,'success');tgSendMessage('🆕 <b>REGISTER</b>\n'+esc(u)+' → '+esc(code));return doLogin(u,p)}
   if(res==='exists')return toast('Username sudah dipakai','error'),false;
   toast('Registrasi gagal','error');return false;
 }
 function doLogout(){clearSession();state.session=null;state.currentDeposit=null;state.currentAutoDeposit=null;stopAll();renderAuthUI();navigate('home');toast('Keluar','info')}
-function stopAll(){[state.balanceTimer,state.depositTimer,state.autoPollTimer,state.otpPollTimer,state.adminPollTimer].forEach(t=>{if(t)clearInterval(t)});state.balanceTimer=state.depositTimer=state.autoPollTimer=state.otpPollTimer=state.adminPollTimer=null}
+function stopAll(){[state.balanceTimer,state.depositTimer,state.autoPollTimer,state.otpPollTimer,state.adminPollTimer].forEach(t=>t&&clearInterval(t));state.balanceTimer=state.depositTimer=state.autoPollTimer=state.otpPollTimer=state.adminPollTimer=null}
 
-/* ═══════════════ UI STATE ═══════════════ */
+/* ═══════════════ UI ═══════════════ */
 function renderAuthUI(){
   const L=!!state.session;
   $('#topbar-user').style.display=L?'flex':'none';$('#topbar-guest').style.display=L?'none':'block';
@@ -630,14 +461,13 @@ async function loadAnnouncement(){
   try{const r=await rpc('get_announcement',{});const box=$('#announcement-box');if(r&&typeof r==='string'&&r.trim()){$('#announcement-text').textContent=r.trim();box.style.display='block'}else box.style.display='none'}catch{}
 }
 
-/* ═══════════════ DEPOSIT (sama seperti sebelumnya) ═══════════════ */
+/* ═══════════════ DEPOSIT ═══════════════ */
 function renderDepositChips(containerId,customId){
   const c=$(containerId);c.innerHTML='';
   CONFIG.DEPOSIT_PRESETS.forEach(v=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=rupiah(v);b.addEventListener('click',()=>{$$('.chip',c).forEach(x=>x.classList.remove('active'));b.classList.add('active');$(customId).value=''});c.appendChild(b)});
 }
 function renderDepositPage(){
-  renderDepositChips('#deposit-chips','#deposit-custom');
-  renderDepositChips('#deposit-auto-chips','#deposit-auto-custom');
+  renderDepositChips('#deposit-chips','#deposit-custom');renderDepositChips('#deposit-auto-chips','#deposit-auto-custom');
   switchDepositMode(state.depositMode||'manual');
   if(state.currentDeposit&&state.depositMode==='manual'){renderActiveDeposit(state.currentDeposit);startDepositRefresh()}
   if(state.currentAutoDeposit&&state.depositMode==='auto')renderAutoDeposit(state.currentAutoDeposit);
@@ -718,7 +548,22 @@ function renderAutoDeposit(dep){
   box.appendChild(card);
   const nb=$('#auto-new',card);if(nb)nb.addEventListener('click',()=>{state.currentAutoDeposit=null;$('#deposit-auto-active').style.display='none';$('#deposit-auto-form').style.display='block';stopAutoPoll()});
 }
-function startAutoPoll(depId,payId){stopAutoPoll();state.autoPollTimer=setInterval(async()=>{try{const s=await PaymentAPI.checkStatus(payId);if(s==='paid'){try{await rpc('mark_payment_paid',{p_u:state.session.username,p_h:state.session.hash,p_id:depId})}catch{}state.currentAutoDeposit.status='paid';renderAutoDeposit(state.currentAutoDeposit);refreshBalance(true);stopAutoPoll();toast('Pembayaran diterima!','success')}else if(s==='expired'||s==='failed'){state.currentAutoDeposit.status=s;renderAutoDeposit(state.currentAutoDeposit);stopAutoPoll()}}catch{}},10000)}
+function startAutoPoll(depId,payId){
+  stopAutoPoll();let attempts=0;
+  state.autoPollTimer=setInterval(async()=>{
+    attempts++;
+    try{
+      const s=await PaymentAPI.checkStatus(payId);
+      if(s==='paid'){
+        try{await rpc('mark_payment_paid',{p_u:state.session.username,p_h:state.session.hash,p_id:depId})}catch(e){console.warn('mark_payment_paid',e)}
+        state.currentAutoDeposit.status='paid';renderAutoDeposit(state.currentAutoDeposit);refreshBalance(true);stopAutoPoll();toast('Pembayaran diterima!','success');
+      }else if(s==='expired'||s==='failed'){
+        state.currentAutoDeposit.status=s;renderAutoDeposit(state.currentAutoDeposit);stopAutoPoll();toast('QRIS '+s,'error');
+      }
+    }catch{}
+    if(attempts>112)stopAutoPoll(); // ~15 menit
+  },8000);
+}
 function stopAutoPoll(){if(state.autoPollTimer){clearInterval(state.autoPollTimer);state.autoPollTimer=null}}
 
 /* ═══════════════ VOUCHER / PASSWORD ═══════════════ */
@@ -753,232 +598,111 @@ function renderHistory(tab,rows){
 }
 
 /* ═══════════════════════════════════════════════════════════
-   NOKOS WIZARD — Server → Negara → Layanan → Varian → Beli
+   NOKOS WIZARD
    ═══════════════════════════════════════════════════════════ */
 function renderNokosPage(){
   if(!state.session){$('#server-tabs').innerHTML='';$('#countries-list').innerHTML='<div class="card"><div class="empty-state"><div class="icon">🔒</div><div class="title">Login dulu</div></div></div>';return}
-  initServerTabs();
-  nokosResetToServer(state.nokos.server);
+  initServerTabs();nokosResetToServer(state.nokos.server);
 }
-
 function initServerTabs(){
   const c=$('#server-tabs');if(!c)return;
   c.innerHTML=SERVERS.map(s=>`<button class="server-tab${s===state.nokos.server?' active':''}" data-s="${s}">${s}</button>`).join('');
   $$('.server-tab',c).forEach(b=>b.addEventListener('click',()=>nokosResetToServer(b.dataset.s)));
 }
-
 function nokosResetToServer(server){
-  state.nokos.server=server;
-  state.nokos.step='country';
-  state.nokos.country=null;
-  state.nokos.service=null;
-  state.nokos.product=null;
+  state.nokos.server=server;state.nokos.step='country';state.nokos.country=null;state.nokos.service=null;state.nokos.product=null;
   $$('.server-tab').forEach(b=>b.classList.toggle('active',b.dataset.s===server));
-  updateBreadcrumb();
-  nokosShowStep('country');
-  nokosLoadCountries(server);
+  updateBreadcrumb();nokosShowStep('country');nokosLoadCountries(server);
 }
-
 function updateBreadcrumb(){
-  const n=state.nokos;
-  $('#nokos-breadcrumb').style.display='flex';
-  $('#bc-server').textContent=n.server;
+  const n=state.nokos;$('#nokos-breadcrumb').style.display='flex';$('#bc-server').textContent=n.server;
   const bc=$('#bc-country'),bs=$('#bc-service'),s2=$('#bc-sep2');
-  if(n.country){bc.style.display='inline';bc.textContent='🌍 '+n.country.name;bc.onclick=()=>{n.step='country';n.country=null;n.service=null;updateBreadcrumb();nokosShowStep('country')}}
-  else bc.style.display='none';
-  if(n.service){s2.style.display='inline';bs.style.display='inline';bs.textContent='📱 '+n.service.name;bs.onclick=()=>{n.step='service';n.service=null;updateBreadcrumb();nokosShowStep('service');nokosLoadServices(n.server,n.country.id)}}
-  else{bs.style.display='none';s2.style.display='none'}
+  if(n.country){bc.style.display='inline';bc.textContent='🌍 '+n.country.name;bc.onclick=()=>{n.step='country';n.country=null;n.service=null;updateBreadcrumb();nokosShowStep('country')}}else bc.style.display='none';
+  if(n.service){s2.style.display='inline';bs.style.display='inline';bs.textContent='📱 '+n.service.name;bs.onclick=()=>{n.step='service';n.service=null;updateBreadcrumb();nokosShowStep('service');nokosLoadServices(n.server,n.country.id)}}else{bs.style.display='none';s2.style.display='none'}
 }
+function nokosShowStep(step){state.nokos.step=step;['country','service','product'].forEach(s=>$('#step-'+s).classList.toggle('active',s===step));}
 
-function nokosShowStep(step){
-  state.nokos.step=step;
-  ['country','service','product'].forEach(s=>$('#step-'+s).classList.toggle('active',s===step));
-}
-
-/* --- Step 1: countries --- */
 async function nokosLoadCountries(server){
-  const box=$('#countries-list');
-  box.innerHTML='<div class="center muted" style="padding:20px"><div class="spinner"></div> Memuat negara…</div>';
-  if(state.nokos.countriesCache[server]){
-    renderCountries(state.nokos.countriesCache[server]);
-    return;
-  }
-  try{
-    const arr=await NokosAPI.listCountries(server);
-    state.nokos.countriesCache[server]=arr;
-    renderCountries(arr);
-  }catch(e){
-    box.innerHTML=`<div class="empty-state"><div class="icon">⚠️</div><div class="title">Gagal memuat</div><div class="desc">${esc(e.message)}</div><div class="actions"><button class="btn small" id="retry-countries">Coba Lagi</button></div></div>`;
-    $('#retry-countries')?.addEventListener('click',()=>{delete state.nokos.countriesCache[server];nokosLoadCountries(server)});
-  }
+  const box=$('#countries-list');box.innerHTML='<div class="center muted" style="padding:20px"><div class="spinner"></div> Memuat negara…</div>';
+  if(state.nokos.countriesCache[server]){renderCountries(state.nokos.countriesCache[server]);return}
+  try{const arr=await NokosAPI.listCountries(server);state.nokos.countriesCache[server]=arr;renderCountries(arr)}
+  catch(e){box.innerHTML=`<div class="empty-state"><div class="icon">⚠️</div><div class="title">Gagal</div><div class="desc">${esc(e.message)}</div><div class="actions"><button class="btn small" id="retry-countries">Coba Lagi</button></div></div>`;$('#retry-countries')?.addEventListener('click',()=>{delete state.nokos.countriesCache[server];nokosLoadCountries(server)})}
 }
-
 function renderCountries(arr){
-  const box=$('#countries-list');
-  const q=($('#country-search')?.value||'').toLowerCase().trim();
-  let list=arr.slice();
-  if(q)list=list.filter(c=>String(c.name||'').toLowerCase().includes(q)||String(c.code||'').toLowerCase().includes(q));
-  if(!list.length){box.innerHTML='<div class="empty-state"><div class="icon">🔍</div><div class="title">'+(q?'Tidak ada hasil':'Tidak ada negara')+'</div></div>';return}
-  box.innerHTML='<div class="grid-2">'+list.map(c=>`<div class="pick-card" data-country="${esc(c.id)}" data-name="${esc(c.name)}">
-    <div class="flag">${esc(c.flag||c.code||'🌐')}</div>
-    <div class="info"><div class="name">${esc(c.name)}</div><div class="sub">Kode: ${esc(c.code||c.id)}</div></div>
-    <div class="arrow">›</div>
-  </div>`).join('')+'</div>';
+  const box=$('#countries-list');const q=($('#country-search')?.value||'').toLowerCase().trim();
+  let list=arr.slice();if(q)list=list.filter(c=>String(c.name||'').toLowerCase().includes(q)||String(c.code||'').toLowerCase().includes(q));
+  if(!list.length){box.innerHTML='<div class="empty-state"><div class="icon">🔍</div><div class="title">'+(q?'Tidak ada':'Kosong')+'</div></div>';return}
+  box.innerHTML='<div class="grid-2">'+list.map(c=>`<div class="pick-card" data-country="${esc(c.id)}" data-name="${esc(c.name)}"><div class="flag">${esc(c.flag||c.code||'🌐')}</div><div class="info"><div class="name">${esc(c.name)}</div><div class="sub">${esc(c.code||c.id)}</div></div><div style="color:var(--yellow-deep);font-weight:900">›</div></div>`).join('')+'</div>';
   $$('[data-country]',box).forEach(el=>el.addEventListener('click',()=>nokosSelectCountry({id:el.dataset.country,name:el.dataset.name})));
 }
-
 async function nokosSelectCountry(country){
-  state.nokos.country=country;
-  state.nokos.service=null;
-  updateBreadcrumb();
-  nokosShowStep('service');
+  state.nokos.country=country;state.nokos.service=null;updateBreadcrumb();nokosShowStep('service');
   await nokosLoadServices(state.nokos.server,country.id);
 }
-
-/* --- Step 2: services --- */
 async function nokosLoadServices(server,countryId){
   const box=$('#services-list');box.innerHTML='<div class="center muted" style="padding:20px"><div class="spinner"></div> Memuat layanan…</div>';
   const key=server+'::'+countryId;
   if(state.nokos.servicesCache[key]){renderServices(state.nokos.servicesCache[key]);return}
-  try{
-    const arr=await NokosAPI.listServices(server,countryId);
-    state.nokos.servicesCache[key]=arr;
-    renderServices(arr);
-  }catch(e){
-    box.innerHTML=`<div class="empty-state"><div class="icon">⚠️</div><div class="title">Gagal memuat layanan</div><div class="desc">${esc(e.message)}</div><div class="actions"><button class="btn small" id="retry-services">Coba Lagi</button></div></div>`;
-    $('#retry-services')?.addEventListener('click',()=>{delete state.nokos.servicesCache[key];nokosLoadServices(server,countryId)});
-  }
+  try{const arr=await NokosAPI.listServices(server,countryId);state.nokos.servicesCache[key]=arr;renderServices(arr)}
+  catch(e){box.innerHTML=`<div class="empty-state"><div class="icon">⚠️</div><div class="title">Gagal</div><div class="desc">${esc(e.message)}</div><div class="actions"><button class="btn small" id="retry-services">Coba Lagi</button></div></div>`;$('#retry-services')?.addEventListener('click',()=>{delete state.nokos.servicesCache[key];nokosLoadServices(server,countryId)})}
 }
-
 function renderServices(arr){
-  const box=$('#services-list');
-  const q=($('#service-search')?.value||'').toLowerCase().trim();
-  let list=arr.slice();
-  if(q)list=list.filter(s=>String(s.name||'').toLowerCase().includes(q));
-  if(!list.length){box.innerHTML='<div class="empty-state"><div class="icon">🔍</div><div class="title">'+(q?'Tidak ada hasil':'Katalog kosong')+'</div></div>';return}
-  const markup=1+(CONFIG.MARKUP_PERCENT||0)/100;
-  box.innerHTML='<div class="grid-2">'+list.map(s=>{
-    const price=Math.round((Number(s.price)||0)*markup);
-    return `<div class="pick-card" data-service="${esc(s.id)}" data-name="${esc(s.name)}" data-price="${price}">
-      <div class="flag">📱</div>
-      <div class="info"><div class="name">${esc(s.name)}</div><div class="sub">${s.stock!=null?'Stok '+esc(s.stock)+' · ':''}Mulai ${rupiah(price)}</div></div>
-      <div class="arrow">›</div>
-    </div>`;
-  }).join('')+'</div>';
+  const box=$('#services-list');const q=($('#service-search')?.value||'').toLowerCase().trim();
+  let list=arr.slice();if(q)list=list.filter(s=>String(s.name||'').toLowerCase().includes(q));
+  if(!list.length){box.innerHTML='<div class="empty-state"><div class="icon">🔍</div><div class="title">'+(q?'Tidak ada':'Kosong')+'</div></div>';return}
+  const mk=1+(CONFIG.MARKUP_PERCENT||0)/100;
+  box.innerHTML='<div class="grid-2">'+list.map(s=>{const p=Math.round((Number(s.price)||0)*mk);return `<div class="pick-card" data-service="${esc(s.id)}" data-name="${esc(s.name)}"><div class="flag">📱</div><div class="info"><div class="name">${esc(s.name)}</div><div class="sub">${s.stock!=null?'Stok '+esc(s.stock)+' · ':''}Mulai ${rupiah(p)}</div></div><div style="color:var(--yellow-deep);font-weight:900">›</div></div>`}).join('')+'</div>';
   $$('[data-service]',box).forEach(el=>el.addEventListener('click',()=>nokosSelectService({id:el.dataset.service,name:el.dataset.name,price:Number(el.dataset.price)})));
 }
-
-async function nokosSelectService(service){
-  state.nokos.service=service;
-  updateBreadcrumb();
-  nokosShowStep('product');
-  await nokosLoadProducts(state.nokos.server,service.id,state.nokos.country.id);
-}
-
-/* --- Step 3: products (variant) --- */
+async function nokosSelectService(service){state.nokos.service=service;updateBreadcrumb();nokosShowStep('product');await nokosLoadProducts(state.nokos.server,service.id,state.nokos.country.id);}
 async function nokosLoadProducts(server,serviceId,countryId){
   const box=$('#products-list');box.innerHTML='<div class="center muted" style="padding:20px"><div class="spinner"></div> Memuat varian…</div>';
   $('#product-subtitle').innerHTML=`<strong>${esc(state.nokos.service.name)}</strong> · ${esc(state.nokos.country.name)}`;
   const key=server+'::'+serviceId+'::'+countryId;
   if(state.nokos.productsCache[key]){renderProducts(state.nokos.productsCache[key]);return}
-  try{
-    const arr=await NokosAPI.listProducts(server,serviceId,countryId);
-    state.nokos.productsCache[key]=arr;
-    renderProducts(arr);
-  }catch(e){
-    box.innerHTML=`<div class="empty-state"><div class="icon">⚠️</div><div class="title">Gagal memuat varian</div><div class="desc">${esc(e.message)}</div><div class="actions"><button class="btn small" id="retry-products">Coba Lagi</button></div></div>`;
-    $('#retry-products')?.addEventListener('click',()=>{delete state.nokos.productsCache[key];nokosLoadProducts(server,serviceId,countryId)});
-  }
+  try{const arr=await NokosAPI.listProducts(server,serviceId,countryId);state.nokos.productsCache[key]=arr;renderProducts(arr)}
+  catch(e){box.innerHTML=`<div class="empty-state"><div class="icon">⚠️</div><div class="title">Gagal</div><div class="desc">${esc(e.message)}</div><div class="actions"><button class="btn small" id="retry-products">Coba Lagi</button></div></div>`;$('#retry-products')?.addEventListener('click',()=>{delete state.nokos.productsCache[key];nokosLoadProducts(server,serviceId,countryId)})}
 }
-
 function renderProducts(arr){
   const box=$('#products-list');
-  if(!arr.length){box.innerHTML='<div class="empty-state"><div class="icon">📦</div><div class="title">Tidak ada varian</div><div class="desc">Coba layanan lain</div></div>';return}
-  const markup=1+(CONFIG.MARKUP_PERCENT||0)/100;
-  box.innerHTML=arr.map(p=>{
-    const price=Math.round((Number(p.price)||0)*markup);
-    const rate=p.successRate!=null?`Success rate: <strong>${p.successRate}%</strong> · `:'';
-    return `<div class="variant-card" data-product="${esc(p.id)}" data-price="${price}">
-      <div class="info"><div class="name">${esc(p.name)}</div>
-        <div class="meta">${rate}${p.stock!=null?'Stok '+esc(p.stock):''}</div></div>
-      <div class="price">${rupiah(price)}</div>
-    </div>`;
-  }).join('');
+  if(!arr.length){box.innerHTML='<div class="empty-state"><div class="icon">📦</div><div class="title">Tidak ada varian</div></div>';return}
+  const mk=1+(CONFIG.MARKUP_PERCENT||0)/100;
+  box.innerHTML=arr.map(p=>{const price=Math.round((Number(p.price)||0)*mk);const rate=p.successRate!=null?`Success <strong>${p.successRate}%</strong> · `:'';return `<div class="variant-card" data-product="${esc(p.id)}" data-price="${price}"><div class="info"><div class="name">${esc(p.name)}</div><div class="meta">${rate}${p.stock!=null?'Stok '+esc(p.stock):''}</div></div><div class="price">${rupiah(price)}</div></div>`}).join('');
   $$('[data-product]',box).forEach(el=>el.addEventListener('click',()=>{
-    const product={id:el.dataset.product,price:Number(el.dataset.price)};
-    const productData=arr.find(p=>String(p.id)===String(product.id));
-    nokosConfirmBuy(productData,product.price);
+    const product=arr.find(p=>String(p.id)===String(el.dataset.product));
+    nokosConfirmBuy(product,Number(el.dataset.price));
   }));
 }
-
-/* --- Confirm & buy --- */
 function nokosConfirmBuy(product,price){
-  const n=state.nokos;
-  const balance=Number(state.session?.balance||0);
-  const enough=balance>=price;
-  showModal(`
-    <h3 class="mt-0">Konfirmasi Pembelian</h3>
-    <div style="padding:14px;background:var(--paper-2);border-radius:10px;margin-bottom:14px">
-      <div style="font-size:12px;opacity:.7">Server · Negara · Layanan</div>
-      <div style="font-weight:800;margin-bottom:6px">${esc(n.server)} · ${esc(n.country.name)} · ${esc(n.service.name)}</div>
-      <div style="font-size:12px;opacity:.7">Varian</div>
-      <div style="font-weight:800">${esc(product.name)}</div>
-    </div>
-    <div class="total-box" style="margin:10px 0"><div class="label">TOTAL</div><div class="amount">${rupiah(price)}</div></div>
-    <div class="flex" style="justify-content:space-between;padding:10px;background:${enough?'var(--paper-2)':'#ffe0e3'};border-radius:8px;margin-bottom:14px">
-      <span>Saldo kamu</span><strong>${rupiah(balance)}</strong>
-    </div>
-    ${enough?'':'<p class="muted">⚠️ Saldo tidak cukup. Deposit dulu.</p>'}
-    <div class="flex gap-2 wrap">
-      ${enough?'<button class="btn" id="buy-confirm" style="flex:1">🛒 Beli Sekarang</button>':'<button class="btn" id="buy-dep" style="flex:1">+ Deposit</button>'}
-      <button class="btn secondary" id="buy-cancel" style="flex:1">Batal</button>
-    </div>
-  `);
+  const n=state.nokos,balance=Number(state.session?.balance||0),enough=balance>=price;
+  showModal(`<h3 class="mt-0">Konfirmasi</h3><div style="padding:14px;background:var(--paper-2);border-radius:10px;margin-bottom:14px"><div style="font-size:12px;opacity:.7">${esc(n.server)} · ${esc(n.country.name)} · ${esc(n.service.name)}</div><div style="font-weight:800">${esc(product.name)}</div></div><div class="total-box" style="margin:10px 0"><div class="label">TOTAL</div><div class="amount">${rupiah(price)}</div></div><div class="flex" style="justify-content:space-between;padding:10px;background:${enough?'var(--paper-2)':'#ffe0e3'};border-radius:8px;margin-bottom:14px"><span>Saldo kamu</span><strong>${rupiah(balance)}</strong></div>${enough?'':'<p class="muted">⚠️ Saldo tidak cukup.</p>'}<div class="flex gap-2 wrap">${enough?'<button class="btn" id="buy-confirm" style="flex:1">🛒 Beli</button>':'<button class="btn" id="buy-dep" style="flex:1">+ Deposit</button>'}<button class="btn secondary" id="buy-cancel" style="flex:1">Batal</button></div>`);
   $('#buy-cancel').addEventListener('click',hideModal);
   if(!enough){$('#buy-dep').addEventListener('click',()=>{hideModal();navigate('deposit')});return}
   $('#buy-confirm').addEventListener('click',()=>{hideModal();doBuy(product,price)});
 }
-
 async function doBuy(product,price){
   if(!state.session)return toast('Login dulu','error');
-  const n=state.nokos, server=n.server;
-  const itemLabel=n.service.name+' - '+product.name;
-
-  // 1. Buat order di Supabase (potong saldo)
+  const n=state.nokos,server=n.server,itemLabel=n.service.name+' - '+product.name;
   let orderId;
   try{orderId=await rpc('create_order',{p_u:state.session.username,p_h:state.session.hash,p_type:'nokos',p_item:itemLabel,p_server:server,p_price:price})}catch(e){return toast('Gagal: '+e.message,'error')}
   if(orderId===-1||orderId==null)return toast('Saldo kurang','error');
   refreshBalance(true);
-
-  // 2. Tampilkan modal loading
-  showModal('<h3 class="mt-0">Memproses…</h3><div class="center" style="padding:30px"><div class="spinner lg"></div><p class="muted" style="margin-top:12px">Menghubungi provider…</p></div>');
-
-  // 3. Panggil provider
+  showModal('<h3 class="mt-0">Memproses…</h3><div class="center" style="padding:30px"><div class="spinner lg"></div><p class="muted" style="margin-top:12px">Membeli nomor…</p></div>');
   let buy;
   try{buy=await NokosAPI.buy(server,product.id)}
-  catch(e){console.error('buy',e);return failOrder(orderId,e.message)}
-
-  // 4. Simpan nomor ke Supabase
-  try{await rpc('update_order',{p_u:state.session.username,p_h:state.session.hash,p_id:orderId,p_status:'waiting_otp',p_ref:String(buy.ref),p_number:String(buy.number),p_otp:''})}catch{}
-
-  tgSendMessage('📱 <b>ORDER NOKOS</b>\nUser: '+esc(state.session.username)+'\nOrder #'+orderId+'\n'+esc(itemLabel)+'\nServer: '+esc(server)+'\nNegara: '+esc(n.country.name)+'\nNomor: '+esc(buy.number)+'\nHarga: '+rupiah(price));
-
-  // 5. Modal order (OTP polling)
-  const hasOtp = !!buy.otp;
-  if(hasOtp){
-    try{await rpc('update_order',{p_u:state.session.username,p_h:state.session.hash,p_id:orderId,p_status:'done',p_ref:String(buy.ref),p_number:String(buy.number),p_otp:String(buy.otp)})}catch{}
-  }
-  showOrderModal(orderId,server,buy.ref,buy.number,hasOtp?buy.otp:null);
-  if(!hasOtp) startOtpPoll(orderId,server,buy.ref,buy.number);
+  catch(e){console.error('buy',e);return failOrder(orderId,'Provider gagal: '+e.message)}
+  const hasOtp=!!buy.otp;
+  try{await rpc('update_order',{p_u:state.session.username,p_h:state.session.hash,p_id:orderId,p_status:hasOtp?'done':'waiting_otp',p_ref:String(buy.accountID),p_number:String(buy.number),p_otp:hasOtp?String(buy.otp):''})}catch{}
+  tgSendMessage('📱 <b>ORDER</b>\n'+esc(state.session.username)+'\n#'+orderId+'\n'+esc(itemLabel)+'\n'+esc(buy.number)+'\n'+rupiah(price));
+  showOrderModal(orderId,server,buy.accountID,buy.number,hasOtp?buy.otp:null);
+  if(!hasOtp)startOtpPoll(orderId,server,buy.accountID,buy.number);
   toast('Nomor didapat!','success');
 }
-
 async function failOrder(id,msg){
   try{await rpc('update_order',{p_u:state.session.username,p_h:state.session.hash,p_id:id,p_status:'failed',p_ref:'',p_number:'',p_otp:''});await rpc('refund_order',{p_u:state.session.username,p_h:state.session.hash,p_id:id})}catch{}
   refreshBalance(true);toast(msg||'Gagal, saldo dikembalikan','error');hideModal();
 }
-
-function showOrderModal(id,server,ref,number,otp){
+function showOrderModal(id,server,accountID,number,otp){
   const hasOtp=!!otp;
   showModal(`<h3 class="mt-0">Pesanan #${esc(id)}</h3><p class="muted">Server: ${esc(server)}</p>
     <div style="font-size:12px;font-weight:800;letter-spacing:1px">NOMOR</div>
@@ -999,28 +723,32 @@ function showOrderModal(id,server,ref,number,otp){
     if(!confirm('Batalkan? Saldo dikembalikan.'))return;
     const btn=$('#om-cancel');setBtnLoading(btn,true,'…');
     try{
-      const ok=await NokosAPI.cancel(server,ref);
-      if(!ok){setBtnLoading(btn,false);return toast('Provider menolak','error')}
-      await rpc('update_order',{p_u:state.session.username,p_h:state.session.hash,p_id:id,p_status:'cancelled',p_ref:String(ref),p_number:String(number),p_otp:''});
+      const ok=await NokosAPI.cancel(server,accountID);
+      if(!ok){setBtnLoading(btn,false);return toast('Provider menolak pembatalan','error')}
+      await rpc('update_order',{p_u:state.session.username,p_h:state.session.hash,p_id:id,p_status:'cancelled',p_ref:String(accountID),p_number:String(number),p_otp:''});
       const saldo=await rpc('refund_order',{p_u:state.session.username,p_h:state.session.hash,p_id:id});
       if(typeof saldo==='number'&&saldo>=0){state.session.balance=saldo;saveSession(state.session);$('#balance-text').textContent=rupiah(saldo)}
       stopOtpPoll();toast('Dibatalkan, saldo kembali','success');hideModal();
     }catch(e){setBtnLoading(btn,false);toast('Gagal: '+e.message,'error')}
   });
 }
-
-function startOtpPoll(orderId,server,ref,number){
-  stopOtpPoll();let n=0;
+function startOtpPoll(orderId,server,accountID,number){
+  stopOtpPoll();let attempts=0;
   state.otpPollTimer=setInterval(async()=>{
-    n++;try{const r=await NokosAPI.checkOtp(server,ref);
+    attempts++;
+    try{
+      const r=await NokosAPI.checkOtp(server,accountID);
       if(r?.otp){
-        await rpc('update_order',{p_u:state.session.username,p_h:state.session.hash,p_id:orderId,p_status:'done',p_ref:String(ref),p_number:String(number),p_otp:String(r.otp)});
+        await rpc('update_order',{p_u:state.session.username,p_h:state.session.hash,p_id:orderId,p_status:'done',p_ref:String(accountID),p_number:String(number),p_otp:String(r.otp)});
         const el=$('#om-otp');if(el){el.textContent=r.otp;el.classList.remove('waiting');el.classList.add('success')}
         const b=$('#om-cp-otp');if(b){b.disabled=false;b.onclick=()=>navigator.clipboard.writeText(r.otp).then(()=>toast('OTP disalin','success'))}
         $('#om-cancel')?.remove();
         toast('OTP masuk!','success');stopOtpPoll();
+      }else if(r?.status==='cancelled'||r?.status==='expired'){
+        stopOtpPoll();toast('Pesanan '+r.status,'error');
       }
-    }catch{}if(n>180)stopOtpPoll();
+    }catch(e){console.warn('poll otp',e)}
+    if(attempts>36)stopOtpPoll(); // ~3 menit
   },5000);
 }
 function stopOtpPoll(){if(state.otpPollTimer){clearInterval(state.otpPollTimer);state.otpPollTimer=null}}
@@ -1035,7 +763,7 @@ async function buyPremium(p){
   if(!state.session)return toast('Login dulu','error');let id;
   try{id=await rpc('create_order',{p_u:state.session.username,p_h:state.session.hash,p_type:'premium',p_item:p.name,p_server:'-',p_price:Number(p.price)})}catch(e){return toast('Gagal: '+e.message,'error')}
   if(id===-1||id==null)return toast('Saldo kurang','error');
-  tgSendMessage('🛒 <b>PREMIUM</b>\n'+esc(state.session.username)+'\n'+esc(state.session.user_code)+'\n'+esc(p.name)+'\n'+rupiah(p.price)+'\n#'+id+'\n#admin');
+  tgSendMessage('🛒 <b>PREMIUM</b>\n'+esc(state.session.username)+'\n'+esc(p.name)+'\n'+rupiah(p.price)+'\n#'+id+'\n#admin');
   toast('Pesanan dikirim ke admin','success');refreshBalance(true);
 }
 
@@ -1099,51 +827,25 @@ async function handleCmd(t){
 document.addEventListener('DOMContentLoaded',()=>{
   renderMasthead();
   $$('#main-nav button').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
-
-  // Login / register
   const fl=$('#form-login');if(fl)fl.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(fl),btn=fl.querySelector('button');setBtnLoading(btn,true,'Masuk…');try{await doLogin(fd.get('username'),fd.get('password'))}finally{setBtnLoading(btn,false)}});
   const fr=$('#form-register');if(fr)fr.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(fr),btn=fr.querySelector('button');setBtnLoading(btn,true,'Mendaftar…');try{await doRegister(fd.get('username'),fd.get('password'),fd.get('password2'))}finally{setBtnLoading(btn,false)}});
   $('#logout-btn')?.addEventListener('click',doLogout);
-
-  // Deposit
   $$('#deposit-tabs button').forEach(b=>b.addEventListener('click',()=>switchDepositMode(b.dataset.mode)));
   const dc=$('#deposit-create-btn');if(dc)dc.addEventListener('click',async()=>{const cu=Number($('#deposit-custom').value||0),ch=$('.chip.active','#deposit-chips'),a=cu||(ch?Number(ch.textContent.replace(/[^\d]/g,'')):0);if(!a)return toast('Pilih nominal','error');setBtnLoading(dc,true,'Membuat…');try{await createDeposit(a)}finally{setBtnLoading(dc,false)}});
   const da=$('#deposit-auto-btn');if(da)da.addEventListener('click',async()=>{const cu=Number($('#deposit-auto-custom').value||0),ch=$('.chip.active','#deposit-auto-chips'),a=cu||(ch?Number(ch.textContent.replace(/[^\d]/g,'')):0);if(!a)return toast('Pilih nominal','error');setBtnLoading(da,true,'QRIS…');try{await createDepositAuto(a)}finally{setBtnLoading(da,false)}});
-
-  // Voucher / password
   const fv=$('#form-voucher');if(fv)fv.addEventListener('submit',async e=>{e.preventDefault();const btn=fv.querySelector('button');setBtnLoading(btn,true,'…');try{await redeemVoucher(new FormData(fv).get('code'))}finally{setBtnLoading(btn,false)}});
   const fp=$('#form-change-password');if(fp)fp.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(fp),btn=fp.querySelector('button');setBtnLoading(btn,true,'…');try{await changePassword(fd.get('old'),fd.get('new'),fd.get('new2'))}finally{setBtnLoading(btn,false)}});
-
-  // History tabs
   $$('.subtabs button[data-tab]').forEach(b=>b.addEventListener('click',()=>{$$('.subtabs button[data-tab]').forEach(x=>x.classList.remove('active'));b.classList.add('active');state.historyTab=b.dataset.tab;loadHistory()}));
-
-  // Nokos search
   const csearch=$('#country-search');if(csearch)csearch.addEventListener('input',()=>{const arr=state.nokos.countriesCache[state.nokos.server];if(arr)renderCountries(arr)});
   const ssearch=$('#service-search');if(ssearch)ssearch.addEventListener('input',()=>{const key=state.nokos.server+'::'+state.nokos.country?.id;const arr=state.nokos.servicesCache[key];if(arr)renderServices(arr)});
-
-  // Admin forms
   const fal=$('#form-admin-login');if(fal)fal.addEventListener('submit',async e=>{e.preventDefault();const btn=fal.querySelector('button');setBtnLoading(btn,true,'…');try{await adminLogin(new FormData(fal).get('password'))}finally{setBtnLoading(btn,false)}});
   $('#admin-logout-btn')?.addEventListener('click',()=>{state.adminHash=null;stopAdminPoll();$('#admin-panel').style.display='none';$('#admin-login-card').style.display='block';toast('Keluar admin','info')});
   const fas=$('#form-admin-search');if(fas)fas.addEventListener('submit',async e=>{e.preventDefault();await adminSearch(new FormData(fas).get('q'))});
   const fat=$('#form-admin-topup');if(fat)fat.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(fat);await adminTopup(fd.get('code'),fd.get('amount'),fd.get('reason'))});
   const fav=$('#form-admin-voucher');if(fav)fav.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(fav);await adminCreateVoucher(fd.get('code'),fd.get('amount'),fd.get('max'),fd.get('days'))});
   const faa=$('#form-admin-announcement');if(faa)faa.addEventListener('submit',async e=>{e.preventDefault();await adminSetAnnouncement(new FormData(faa).get('text'))});
-
-  // Test API buttons
-  $('#test-balance-btn')?.addEventListener('click',async()=>{
-    const srv=$('#test-server').value,out=$('#test-result');
-    out.innerHTML='<div class="center"><div class="spinner"></div> Cek saldo…</div>';
-    try{const r=await NokosAPI.balance(srv);out.innerHTML=`<p><span class="badge success">OK</span> Saldo provider <strong>${esc(srv)}</strong>: ${r.currency} ${Number(r.balance).toLocaleString('id-ID')}</p>`}
-    catch(e){out.innerHTML=`<p><span class="badge rejected">GAGAL</span> ${esc(e.message)}</p>`}
-  });
-  $('#test-countries-btn')?.addEventListener('click',async()=>{
-    const srv=$('#test-server').value,out=$('#test-result');
-    out.innerHTML='<div class="center"><div class="spinner"></div> Ambil countries…</div>';
-    try{const arr=await NokosAPI.listCountries(srv);out.innerHTML=`<p><span class="badge success">OK</span> ${arr.length} negara</p><pre class="debug">${esc(JSON.stringify(arr.slice(0,5),null,2))}</pre>`}
-    catch(e){out.innerHTML=`<p><span class="badge rejected">GAGAL</span> ${esc(e.message)}</p>`}
-  });
-
-  // Restore session
+  $('#test-balance-btn')?.addEventListener('click',async()=>{const srv=$('#test-server').value,out=$('#test-result');out.innerHTML='<div class="center"><div class="spinner"></div> Cek saldo…</div>';try{const r=await NokosAPI.balance(srv);out.innerHTML=`<p><span class="badge success">OK</span> Saldo <strong>${esc(srv)}</strong>: ${r.currency} ${Number(r.balance).toLocaleString('id-ID')}</p>`}catch(e){out.innerHTML=`<p><span class="badge rejected">GAGAL</span> ${esc(e.message)}</p>`}});
+  $('#test-countries-btn')?.addEventListener('click',async()=>{const srv=$('#test-server').value,out=$('#test-result');out.innerHTML='<div class="center"><div class="spinner"></div> Ambil countries…</div>';try{const arr=await NokosAPI.listCountries(srv);out.innerHTML=`<p><span class="badge success">OK</span> ${arr.length} negara</p><pre class="debug">${esc(JSON.stringify(arr.slice(0,5),null,2))}</pre>`}catch(e){out.innerHTML=`<p><span class="badge rejected">GAGAL</span> ${esc(e.message)}</p>`}});
   const s=loadSession();if(s){state.session=s;renderAuthUI();refreshBalance(true)}else renderAuthUI();
   navigate((location.hash||'').replace('#','')||'home');loadAnnouncement();
 });
