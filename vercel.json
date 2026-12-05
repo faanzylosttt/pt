@@ -1,8 +1,12 @@
 {
-  "rewrites": [
+  "routes": [
     {
-      "source": "/zk/:path*",
-      "destination": "https://zakzznokos.com/api/:path*"
+      "src": "/api/(.*)",
+      "dest": "/api/$1"
+    },
+    {
+      "src": "/zk/(.*)",
+      "dest": "https://zakzznokos.com/api/$1"
     }
   ]
 }
