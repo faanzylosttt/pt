@@ -1,6 +1,12 @@
 {
   "rewrites": [
-    { "source": "/zk/:path*",  "destination": "https://zakzznokos.com/api/:path*" },
-    { "source": "/pay/:path*", "destination": "https://www.fandirr.store/api/payment/:path*" }
+    {
+      "source": "/zk/:path*",
+      "destination": "https://zakzznokos.com/api/:path*"
+    },
+    {
+      "source": "/pay/:path*",
+      "destination": "https://www.fandirr.store/api/payment/:path*"
+    }
   ]
 }
