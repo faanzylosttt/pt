@@ -17,22 +17,17 @@ const CONFIG = {
   PAYMENT_STATUS_PATH: "/status",
   PAYMENT_CANCEL_PATH: "/update-status",
 
-  // --- KONFIGURASI IPAYMU ---
   IPAYMU_VA: "1179002281704226",
   IPAYMU_API_KEY: "8E50A25F-80F3-4B3C-A483-440E565AA0C0",
   IPAYMU_PROXY: "/ipaymu",
-  // ---------------------------
 
   TG_BOT_TOKEN: "9156022514:AAEP9TXLIQ-8YHAvcigeKzaUJYgGrFkI4uY",
   TG_ADMIN_CHAT_ID: "7538115151",
 
-  QRIS_IMAGE: "qr_ID1025390964274_06.12.26_1796492800_1796492800557.jpeg",
+  QRIS_IMAGE: "qr_ID1025390964274_06.12.26_1796492800_1796492800557",
   DEPOSIT_MIN: 2000,
   DEPOSIT_PRESETS: [2000, 5000, 10000, 20000, 50000, 100000],
   MARKUP_PERCENT: 0,
 
-  PREMIUM_PRODUCTS: [
-    { id: "netflix-1m", name: "Netflix 1 Bulan Sharing", price: 35000, desc: "Akses 1 bulan, 1 profil, HD" },
-    { id: "canva-1y",   name: "Canva Pro 1 Tahun",        price: 45000, desc: "Akses 1 tahun, semua fitur Pro" }
-  ]
+  PREMIUM_PRODUCTS: []
 };
