@@ -60,10 +60,13 @@ label input,label select,label textarea{margin-top:6px}
 .main{max-width:1100px;margin:0 auto;padding:24px 16px 120px}
 .page{display:none}.page.active{display:block;animation:pageIn .35s var(--ease)}
 @keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* --- ORIGAMI CARD THEME --- */
 .card{position:relative;background:var(--paper-white);border:var(--border);border-radius:4px;padding:24px 26px;margin-bottom:20px;box-shadow:var(--shadow-md);transition:all .25s var(--ease);overflow:hidden}
 .card::before{content:"";position:absolute;top:0;right:0;width:48px;height:48px;background:linear-gradient(225deg,var(--gold-light) 0%,var(--gold-light) 45%,var(--gold-mid) 50%,var(--gold-deep) 100%);clip-path:polygon(0 0,100% 0,0 100%);pointer-events:none;z-index:1;box-shadow:-2px 2px 4px rgba(0,0,0,.1)}
 .card::after{content:"";position:absolute;top:0;right:0;width:48px;height:48px;background:linear-gradient(135deg,transparent 48%,var(--ink) 49%,var(--ink) 51%,transparent 52%);pointer-events:none;z-index:2}
 .card:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow-lg)}
+
 .ribbon{display:inline-block;margin-bottom:18px;padding:9px 34px 9px 20px;background:linear-gradient(135deg,var(--gold-light),var(--gold));border:var(--border);border-right:none;font-family:'Playfair Display',serif;font-size:19px;font-weight:900;color:var(--ink);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 50%,100% 100%,0 100%);box-shadow:var(--shadow-sm);letter-spacing:-.01em}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 26px;border:var(--border);border-radius:999px;background:linear-gradient(135deg,var(--gold-light),var(--gold));color:var(--ink);font-weight:800;font-size:15px;box-shadow:var(--shadow-md);transition:all .2s var(--ease);text-decoration:none;cursor:pointer;position:relative;overflow:hidden}
 .btn::after{content:"";position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);transition:left .6s}
@@ -176,6 +179,15 @@ label input,label select,label textarea{margin-top:6px}
 .flex{display:flex}.gap-2{gap:8px}.gap-3{gap:12px}.wrap{flex-wrap:wrap}.center{text-align:center}
 .mono{font-family:'JetBrains Mono',monospace}
 pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-radius:var(--radius-md);font-size:11px;overflow-x:auto;max-height:300px;white-space:pre-wrap;word-break:break-all;font-family:'JetBrains Mono',monospace}
+
+/* --- PROFIL & DASHBOARD KORAN --- */
+.profile-header{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.profile-header img{width:64px;height:64px;border-radius:50%;border:2px solid var(--ink);background:var(--paper-light)}
+.profile-header .info h3{margin:0 0 4px 0;font-size:20px}
+.profile-header .info p{margin:0;font-size:13px;color:var(--ink-mute)}
+.home-grid{display:grid;grid-template-columns:1fr;gap:20px}
+@media(min-width:768px){.home-grid{grid-template-columns:2fr 1fr}}
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.card:hover,.btn:hover,.chip:hover,.pick-card:hover{transform:none!important}}
 @media(max-width:640px){.masthead{padding:22px 16px 18px}.masthead h1{font-size:44px}.masthead .crane{width:44px;height:44px}.main{padding:18px 12px 100px}.card{padding:18px}.card::before,.card::after{width:36px;height:36px}.balance-card,.uid-card{font-size:13px;padding:7px 14px}.ribbon{font-size:17px;padding:8px 28px 8px 16px}.order-otp{font-size:24px;letter-spacing:4px}.order-number{font-size:18px}}
 </style>
@@ -216,7 +228,7 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
   <button data-page="home" class="active">🏠 Beranda</button>
   <button data-page="articles">📰 Artikel</button>
   <button data-page="deposit">💳 Deposit</button>
-  <button data-page="nokos">📱 Nokos</button>
+  <button data-page="nokos">📱 Nokos & App</button>
   <button data-page="premium">⭐ Premium</button>
   <button data-page="voucher">🎟️ Voucher</button>
   <button data-page="history">📜 Riwayat</button>
@@ -224,34 +236,61 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
 </nav>
 
 <main class="main">
+  <!-- HOME PAGE (Koran Layout) -->
   <section id="page-home" class="page active">
-    <div id="announcement-box" class="headline-box" style="display:none"><div class="kicker">📰 Berita Utama</div><div class="headline" id="announcement-text"></div></div>
-    <div class="headline-box" style="border-bottom:none"><div class="kicker" style="color:var(--coral-deep)">Extra! Edisi Hari Ini</div><div class="headline">Diskon Nokos Hari Ini</div><p style="margin:0;font-size:14px;color:var(--ink-mute)">Harga spesial semua layanan Nokos. Proses instan, 24 jam.</p></div>
-    <div class="ad-box" style="margin-bottom:24px"><strong>IKLAN</strong><br>Butuh OTP cepat &amp; murah? ZyanHUB solusinya.</div>
-    <div id="home-guest" style="display:grid;grid-template-columns:1fr;gap:20px">
-      <div class="card"><div class="ribbon">Masuk</div>
-        <form id="form-login" novalidate>
-          <label>Username<input type="text" name="username" required pattern="[a-z0-9_]{4,20}" autocomplete="username" placeholder="cth: zyan01"></label>
-          <label>Password<input type="password" name="password" required minlength="6" autocomplete="current-password" placeholder="min 6 karakter"></label>
-          <button type="submit" class="btn block">Masuk</button>
-        </form>
+    <div class="home-grid">
+      <!-- Kolom Kiri: Berita & Headline -->
+      <div>
+        <div id="announcement-box" class="headline-box" style="display:none">
+          <div class="kicker">📰 Berita Utama</div>
+          <div class="headline" id="announcement-text"></div>
+        </div>
+        <div class="headline-box" style="border-bottom:none">
+          <div class="kicker" style="color:var(--coral-deep)">Extra! Edisi Hari Ini</div>
+          <div class="headline">Diskon Nokos & App Premium</div>
+          <p style="margin:0;font-size:14px;color:var(--ink-mute)">Harga spesial untuk semua layanan. Proses instan, 24 jam nonstop.</p>
+        </div>
+        <div class="ad-box" style="margin-bottom:24px"><strong>IKLAN</strong><br>Butuh OTP cepat &amp; murah? ZyanHUB solusinya.</div>
+        
+        <!-- Form Login/Register -->
+        <div id="home-guest" style="display:grid;grid-template-columns:1fr;gap:20px">
+          <div class="card"><div class="ribbon">Masuk</div>
+            <form id="form-login" novalidate>
+              <label>Username<input type="text" name="username" required pattern="[a-z0-9_]{4,20}" autocomplete="username" placeholder="cth: zyan01"></label>
+              <label>Password<input type="password" name="password" required minlength="6" autocomplete="current-password" placeholder="min 6 karakter"></label>
+              <button type="submit" class="btn block">Masuk</button>
+            </form>
+          </div>
+          <div class="card"><div class="ribbon">Daftar</div>
+            <form id="form-register" novalidate>
+              <label>Username (4–20)<input type="text" name="username" required pattern="[a-z0-9_]{4,20}" autocomplete="username" placeholder="cth: zyan01"></label>
+              <label>Password (min 6)<input type="password" name="password" required minlength="6" autocomplete="new-password"></label>
+              <label>Ulangi Password<input type="password" name="password2" required minlength="6" autocomplete="new-password"></label>
+              <button type="submit" class="btn block">Daftar</button>
+            </form>
+          </div>
+        </div>
       </div>
-      <div class="card"><div class="ribbon">Daftar</div>
-        <form id="form-register" novalidate>
-          <label>Username (4–20)<input type="text" name="username" required pattern="[a-z0-9_]{4,20}" autocomplete="username" placeholder="cth: zyan01"></label>
-          <label>Password (min 6)<input type="password" name="password" required minlength="6" autocomplete="new-password"></label>
-          <label>Ulangi Password<input type="password" name="password2" required minlength="6" autocomplete="new-password"></label>
-          <button type="submit" class="btn block">Daftar</button>
-        </form>
-      </div>
-    </div>
-    <div id="home-user" style="display:none">
-      <div class="card"><h2 class="mt-0">Halo, <span id="home-username">—</span>!</h2><p class="mb-0" style="color:var(--ink-mute)">Pilih menu di atas untuk mulai belanja.</p></div>
-      <div class="card"><h3 class="mt-0">Aksi Cepat</h3>
-        <div class="flex gap-2 wrap">
-          <button class="btn small" onclick="navigate('nokos')">📱 Beli Nokos</button>
-          <button class="btn small secondary" onclick="navigate('deposit')">💳 Deposit</button>
-          <button class="btn small secondary" onclick="navigate('premium')">⭐ Premium</button>
+
+      <!-- Kolom Kanan: Aksi Cepat -->
+      <div id="home-user" style="display:none">
+        <div class="card">
+          <div class="profile-header">
+            <img id="home-avatar" src="" alt="Avatar">
+            <div class="info">
+              <h3 id="home-username">—</h3>
+              <p>Member ZyanHUB</p>
+            </div>
+          </div>
+          <p class="muted">Pilih menu di atas untuk mulai belanja.</p>
+        </div>
+        <div class="card">
+          <h3 class="mt-0">Aksi Cepat</h3>
+          <div class="flex gap-2 wrap">
+            <button class="btn small" onclick="navigate('nokos')">📱 Beli Nokos</button>
+            <button class="btn small secondary" onclick="navigate('deposit')">💳 Deposit</button>
+            <button class="btn small secondary" onclick="navigate('premium')">⭐ App Premium</button>
+          </div>
         </div>
       </div>
     </div>
@@ -262,6 +301,7 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
     <div id="articles-list"><div class="card"><p class="muted">Memuat artikel…</p></div></div>
   </section>
 
+  <!-- DEPOSIT -->
   <section id="page-deposit" class="page">
     <div class="ribbon">💳 Deposit</div>
     <div class="subtabs" id="deposit-tabs">
@@ -298,8 +338,9 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
     </div>
   </section>
 
+  <!-- NOKOS & APP -->
   <section id="page-nokos" class="page">
-    <div class="ribbon">📱 Nokos OTP</div>
+    <div class="ribbon">📱 Nokos OTP & App Premium</div>
     <div id="nokos-balance-banner" class="balance-banner" style="display:none"><span>💰 Saldo: <span id="nokos-balance-val">Rp0</span></span><button class="btn small" onclick="navigate('deposit')">+ Deposit</button></div>
     <div class="card" style="padding:16px;margin-bottom:14px"><div style="font-size:11px;font-weight:800;letter-spacing:1.5px;margin-bottom:10px;color:var(--ink-mute)">PILIH SERVER</div><div class="server-tabs" id="server-tabs"></div></div>
     <div class="wizard-progress" id="wizard-progress"><div class="step-dot active" data-step="country"></div><div class="step-dot" data-step="service"></div><div class="step-dot" data-step="product"></div></div>
@@ -327,8 +368,22 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
     <div class="card"><div id="history-body"><p class="muted">Memuat…</p></div></div>
   </section>
 
+  <!-- SETTINGS (PROFIL) -->
   <section id="page-settings" class="page">
-    <div class="ribbon">⚙️ Pengaturan</div>
+    <div class="ribbon">⚙️ Pengaturan Akun</div>
+    
+    <!-- Kartu Profil -->
+    <div class="card" id="profile-settings-card" style="display:none">
+      <div class="profile-header">
+        <img id="settings-avatar" src="" alt="Avatar" style="width:80px;height:80px;">
+        <div class="info">
+          <h3 id="settings-username" style="margin-bottom:4px;font-size:22px">—</h3>
+          <p style="font-family:'JetBrains Mono';font-size:12px;">ID: <span id="settings-usercode">-</span></p>
+          <span class="badge success" style="margin-top:6px;">Member Aktif</span>
+        </div>
+      </div>
+    </div>
+
     <div class="card">
       <h3 class="mt-0">Ganti Password</h3>
       <form id="form-change-password">
@@ -340,6 +395,7 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
     </div>
   </section>
 
+  <!-- ADMIN -->
   <section id="page-admin" class="page">
     <div class="ribbon">🔐 Panel Admin</div>
     <div class="card" id="admin-login-card">
@@ -351,42 +407,10 @@ pre.debug{background:var(--ink);color:var(--paper-light);padding:14px;border-rad
     </div>
     <div id="admin-panel" style="display:none">
       <div class="card"><div class="flex gap-2 wrap" style="justify-content:space-between;align-items:center"><h3 class="mt-0 mb-0">Dashboard</h3><button class="btn secondary small" id="admin-logout-btn">Keluar Admin</button></div><div class="stat-grid" id="admin-stats"></div></div>
-
-      <div class="card">
-        <h3 class="mt-0">⚙️ Pengaturan Margin</h3>
-        <form id="form-admin-markup">
-          <label>Margin Harga Jual (%)<input type="number" name="markup" required step="0.1" placeholder="cth: 5.5"></label>
-          <button type="submit" class="btn block">Simpan Margin</button>
-        </form>
-        <p class="muted" id="admin-markup-result" style="margin-top:12px"></p>
-      </div>
-
-      <div class="card">
-        <h3 class="mt-0">📝 Tulis Artikel Baru</h3>
-        <form id="form-admin-article">
-          <label>Judul<input type="text" name="title" required placeholder="cth: Tips aman pakai Nokos"></label>
-          <label>Slug (opsional, otomatis dari judul)<input type="text" name="slug" placeholder="kosongkan untuk otomatis"></label>
-          <label>Ringkasan (excerpt)<textarea name="excerpt" rows="2" placeholder="Ringkasan singkat untuk daftar artikel"></textarea></label>
-          <label>Konten (HTML diperbolehkan)<textarea name="content" rows="8" required placeholder="Tulis konten artikel. Bisa pakai HTML: <p>, <h2>, <strong>, dll."></textarea></label>
-          <label>URL Gambar (opsional)<input type="url" name="image_url" placeholder="https://..."></label>
-          <label style="display:flex;align-items:center;gap:8px;font-weight:700"><input type="checkbox" name="published" checked style="width:20px;min-height:20px;margin:0"> Publikasikan</label>
-          <button type="submit" class="btn block">Simpan Artikel</button>
-        </form>
-        <p class="muted" id="admin-article-result" style="margin-top:12px"></p>
-      </div>
-
-      <div class="card">
-        <h3 class="mt-0">📚 Daftar Artikel</h3>
-        <div id="admin-articles-list"><p class="muted">Memuat…</p></div>
-      </div>
-
-      <div class="card">
-        <h3 class="mt-0">🔬 Test API Zakzz</h3>
-        <label>Server<select id="test-server"><option>s1</option><option>s2</option><option>s3</option><option>s4</option><option>s5</option><option>s6</option><option>s7</option><option>app</option></select></label>
-        <div class="flex gap-2 wrap"><button class="btn small" id="test-balance-btn">Cek Saldo Provider</button><button class="btn small secondary" id="test-countries-btn">Test Countries</button></div>
-        <div id="test-result" style="margin-top:14px"></div>
-      </div>
-
+      <div class="card"><h3 class="mt-0">⚙️ Pengaturan Margin</h3><form id="form-admin-markup"><label>Margin Harga Jual (%)<input type="number" name="markup" required step="0.1" placeholder="cth: 5.5"></label><button type="submit" class="btn block">Simpan Margin</button></form><p class="muted" id="admin-markup-result" style="margin-top:12px"></p></div>
+      <div class="card"><h3 class="mt-0">📝 Tulis Artikel Baru</h3><form id="form-admin-article"><label>Judul<input type="text" name="title" required placeholder="cth: Tips aman pakai Nokos"></label><label>Slug (opsional)<input type="text" name="slug" placeholder="kosongkan untuk otomatis"></label><label>Ringkasan (excerpt)<textarea name="excerpt" rows="2" placeholder="Ringkasan singkat"></textarea></label><label>Konten (HTML diperbolehkan)<textarea name="content" rows="8" required placeholder="Tulis konten artikel..."></textarea></label><label>URL Gambar (opsional)<input type="url" name="image_url" placeholder="https://..."></label><label style="display:flex;align-items:center;gap:8px;font-weight:700"><input type="checkbox" name="published" checked style="width:20px;min-height:20px;margin:0"> Publikasikan</label><button type="submit" class="btn block">Simpan Artikel</button></form><p class="muted" id="admin-article-result" style="margin-top:12px"></p></div>
+      <div class="card"><h3 class="mt-0">📚 Daftar Artikel</h3><div id="admin-articles-list"><p class="muted">Memuat…</p></div></div>
+      <div class="card"><h3 class="mt-0">🔬 Test API Zakzz</h3><label>Server<select id="test-server"><option>s1</option><option>s2</option><option>s3</option><option>s4</option><option>s5</option><option>s6</option><option>s7</option><option>app</option></select></label><div class="flex gap-2 wrap"><button class="btn small" id="test-balance-btn">Cek Saldo Provider</button><button class="btn small secondary" id="test-countries-btn">Test Countries</button></div><div id="test-result" style="margin-top:14px"></div></div>
       <div class="card"><h3 class="mt-0">Deposit Menunggu</h3><p class="muted">⚠️ Cek mutasi QRIS dulu.</p><div id="admin-pending"><p class="muted">Memuat…</p></div></div>
       <div class="card"><h3 class="mt-0">Cari</h3><form id="form-admin-search"><label>Cari<input type="text" name="q" required placeholder="User ID / username / total"></label><button type="submit" class="btn block">Cari</button></form><div id="admin-search-result" style="margin-top:14px"></div></div>
       <div class="card"><h3 class="mt-0">Isi / Kurangi Saldo</h3><form id="form-admin-topup"><label>User ID<input type="text" name="code" required placeholder="ZY12345"></label><label>Nominal (+/-)<input type="number" name="amount" required step="500"></label><label>Alasan<input type="text" name="reason" required></label><button type="submit" class="btn block">Simpan</button></form><p class="muted" id="admin-topup-result" style="margin-top:12px"></p></div>
@@ -477,7 +501,7 @@ async function tgSendPhoto(blob,caption){const fd=new FormData();fd.append('chat
 async function tgGetUpdates(off){try{const r=await fetch('https://api.telegram.org/bot'+CONFIG.TG_BOT_TOKEN+'/getUpdates?offset='+(off||0));const j=await r.json();return j.ok?j.result:[]}catch{return[]}}
 async function tgDeleteWebhook(){try{await fetch('https://api.telegram.org/bot'+CONFIG.TG_BOT_TOKEN+'/deleteWebhook')}catch{}}
 
-/* ═══════════════ NOKOS API ═══════════════ */
+/* ═══════════════ NOKOS API (UPDATED FOR APP) ═══════════════ */
 const NokosAPI = {
   _base(s){const b=CONFIG.NOKOS_SERVERS[s];if(!b)throw new Error('Server tidak dikenal: '+s);return b},
   _headers(){return{'Authorization':'Bearer '+CONFIG.NOKOS_KEY,'Content-Type':'application/json','Accept':'application/json'}},
@@ -494,7 +518,7 @@ const NokosAPI = {
     }catch(e){clearTimeout(t);if(e.name==='AbortError')throw new Error('Timeout 20 detik');throw e}
   },
   async listCountries(server){
-    if (server === 'app') throw new Error('Server App Premium tidak memiliki daftar negara.');
+    if (server === 'app') throw new Error('App Premium tidak butuh negara.');
     const d=await this._call(server,'/countries');
     return(Array.isArray(d)?d:[]).map(c=>({id:String(c.id),code:c.code||'',name:c.name||'',flag:c.flag||c.iso_code||''}))
   },
@@ -508,6 +532,22 @@ const NokosAPI = {
     const d=await this._call(server,'/products','GET',null,query);
     return(Array.isArray(d)?d:[]).map(p=>({id:String(p.id),name:p.name||('Varian '+p.id),price:Number(p.price||0),stock:p.stock,successRate:p.successRate}))
   },
+  // Khusus App Premium
+  async listAppProducts(server) {
+    const d = await this._call(server, '/products');
+    return (Array.isArray(d) ? d : []).map(p => ({
+      id: String(p.product_id), name: p.product_name, price: Number(p.price), stock: p.stock, desc: p.description
+    }));
+  },
+  async buyApp(server, productId) {
+    const d = await this._call(server, '/orders', 'POST', { product_id: productId, quantity: 1 });
+    return { ref: d.order_id, status: d.status, raw: d };
+  },
+  async checkAppOrder(server, orderId) {
+    const d = await this._call(server, '/orders/' + orderId);
+    return { status: d.status, username: d.username, password: d.password, serial_key: d.serial_key };
+  },
+  
   async buy(server,productId){
     const d=await this._call(server,'/orders/create','POST',{product_id:productId});
     const accountID=d?.id??d?.invoice_id??d?.account_id??d?.order_id??d?.ref;
@@ -612,19 +652,17 @@ const IPaymuAPI = {
     const va = CONFIG.IPAYMU_VA;
     const apiKey = CONFIG.IPAYMU_API_KEY;
     
-    // 1. Siapkan Body
     const body = {
       product: [description],
       qty: ["1"],
       price: [String(amount)],
       returnUrl: window.location.origin + "/#deposit",
-      notifyUrl: window.location.origin + "/api/ipaymu", // Opsional, untuk webhook
+      notifyUrl: window.location.origin + "/api/ipaymu",
       cancelUrl: window.location.origin + "/#deposit",
       referenceId: String(orderId)
     };
     const bodyString = JSON.stringify(body);
     
-    // 2. Generate Signature iPaymu (HMAC-SHA256)
     const encoder = new TextEncoder();
     const bodyHashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(bodyString));
     const bodyHash = Array.from(new Uint8Array(bodyHashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -642,15 +680,9 @@ const IPaymuAPI = {
       String(d.getMinutes()).padStart(2, '0') + 
       String(d.getSeconds()).padStart(2, '0');
 
-    // 3. Request ke iPaymu
     const res = await fetch(this._base() + '/payment', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'va': va,
-        'signature': signature,
-        'timestamp': timestamp
-      },
+      headers: { 'Content-Type': 'application/json', 'va': va, 'signature': signature, 'timestamp': timestamp },
       body: bodyString
     });
 
@@ -658,15 +690,9 @@ const IPaymuAPI = {
     let json;
     try { json = JSON.parse(raw); } catch { throw new Error('Respons iPaymu tidak valid'); }
 
-    if(json.Status !== 200) {
-      throw new Error(json.Message || 'Gagal membuat tagihan iPaymu');
-    }
+    if(json.Status !== 200) throw new Error(json.Message || 'Gagal membuat tagihan iPaymu');
 
-    return {
-      id: orderId,
-      url: json.Data.Url, // URL Halaman Pembayaran iPaymu
-      total: amount
-    };
+    return { id: orderId, url: json.Data.Url, total: amount };
   }
 };
 
@@ -731,10 +757,25 @@ function renderAuthUI(){
     $('#balance-text').textContent=rupiah(state.session.balance);
     $('#uid-text').textContent=state.session.user_code;
     $('#home-username').textContent=state.session.username;
+    
+    // Avatar setting
+    const avUrl = `https://api.dicebear.com/7.x/bottts/svg?seed=${state.session.username}&backgroundColor=f7d86a`;
+    $('#home-avatar').src = avUrl;
+    $('#settings-avatar').src = avUrl;
+    $('#settings-username').textContent = state.session.username;
+    $('#settings-usercode').textContent = state.session.user_code;
+    
     const nb=$('#nokos-balance-banner');if(nb)nb.style.display='flex';
     const nv=$('#nokos-balance-val');if(nv)nv.textContent=rupiah(state.session.balance);
+    
+    if(state.currentPage === 'settings') {
+        $('#profile-settings-card').style.display='block';
+    }
     startBalanceRefresh();
-  }else stopBalanceRefresh();
+  }else{
+    stopBalanceRefresh();
+    $('#profile-settings-card').style.display='none';
+  }
 }
 document.addEventListener('click',e=>{const b=$('#uid-btn');if(b&&b.contains(e.target)&&state.session?.user_code)navigator.clipboard.writeText(state.session.user_code).then(()=>toast('User ID disalin','success')).catch(()=>toast('Gagal','error'))});
 function startBalanceRefresh(){stopBalanceRefresh();state.balanceTimer=setInterval(()=>refreshBalance(false),20000)}
@@ -765,6 +806,10 @@ function navigate(page){
   if(page==='premium')renderPremiumPage();
   if(page==='history')loadHistory();
   if(page==='admin')renderAdminPage();
+  if(page==='settings') {
+      if (state.session) $('#profile-settings-card').style.display='block';
+      else $('#profile-settings-card').style.display='none';
+  }
 }
 window.addEventListener('hashchange',()=>navigate((location.hash||'').replace('#','')||'home'));
 
@@ -922,19 +967,14 @@ async function createDepositAuto(amount){
   const gateway = $('#payment-gateway').value; // 'fandirr' atau 'ipaymu'
 
   try {
-    // 1. Bersihkan transaksi lama Fandirr (jika ada)
     if (state.currentAutoDeposit && state.currentAutoDeposit.status === 'pending' && state.currentAutoDeposit.pay_id) {
-      if (state.currentAutoDeposit.gateway === 'fandirr') {
-        await PaymentAPI.cancel(state.currentAutoDeposit.pay_id).catch(()=>{});
-      }
+      if (state.currentAutoDeposit.gateway === 'fandirr') await PaymentAPI.cancel(state.currentAutoDeposit.pay_id).catch(()=>{});
       stopAutoPoll();
       state.currentAutoDeposit = null;
     }
 
-    // 2. Buat order ID unik
     const tempId = gateway.toUpperCase() + '-' + Date.now();
     
-    // 3. Eksekusi berdasarkan Gateway
     if (gateway === 'fandirr') {
       const pay = await PaymentAPI.createQris(amount);
       const dep = await rpc('create_auto_deposit', { p_u: state.session.username, p_h: state.session.hash, p_amount: pay.total, p_order_id: pay.id });
@@ -943,26 +983,21 @@ async function createDepositAuto(amount){
       state.currentAutoDeposit = {
         id: dep.id, amount: Number(amount), total: Number(pay.total),
         expires_at: pay.expires_at || new Date(Date.now()+1800000).toISOString(),
-        status: 'pending', pay_id: pay.id, pay_qr: pay.qr_url, unique_code: pay.unique_code,
-        gateway: 'fandirr'
+        status: 'pending', pay_id: pay.id, pay_qr: pay.qr_url, unique_code: pay.unique_code, gateway: 'fandirr'
       };
       renderAutoDeposit(state.currentAutoDeposit);
       startAutoPoll(state.currentAutoDeposit.id, pay.id);
 
     } else if (gateway === 'ipaymu') {
-      // iPaymu
       const pay = await IPaymuAPI.createPayment(amount, tempId, 'Deposit ZyanHUB');
       const dep = await rpc('create_auto_deposit', { p_u: state.session.username, p_h: state.session.hash, p_amount: pay.total, p_order_id: pay.id });
       if(!dep?.id) throw new Error('Gagal catat deposit di server');
       
       state.currentAutoDeposit = {
         id: dep.id, amount: Number(amount), total: Number(pay.total),
-        expires_at: new Date(Date.now()+3600000).toISOString(), // 1 jam
-        status: 'pending', pay_id: pay.id, pay_url: pay.url,
-        gateway: 'ipaymu'
+        expires_at: new Date(Date.now()+3600000).toISOString(), status: 'pending', pay_id: pay.id, pay_url: pay.url, gateway: 'ipaymu'
       };
       renderAutoDeposit(state.currentAutoDeposit);
-      // iPaymu tidak perlu polling, karena sistem redirect ke web mereka.
     }
 
     toast('Tagihan berhasil dibuat!', 'success');
@@ -989,20 +1024,18 @@ function renderAutoDeposit(dep){
   let contentHtml = '';
   
   if (dep.gateway === 'ipaymu') {
-    // Tampilan untuk iPaymu (Redirect Page)
     contentHtml = `
       <div class="total-box">
         <div class="label">TOTAL BAYAR</div>
         <div class="amount">${rupiah(dep.total)}</div>
       </div>
       <div class="qris-wrap" style="padding:20px;">
-        <p style="margin-bottom:16px;">Sistem iPaymu menggunakan halaman pembayaran eksternal (untuk QRIS / Virtual Account).</p>
+        <p style="margin-bottom:16px;">Sistem iPaymu menggunakan halaman pembayaran eksternal (QRIS / Virtual Account).</p>
         <a href="${esc(dep.pay_url)}" target="_blank" class="btn block" style="font-size:16px;">Buka Halaman Pembayaran iPaymu</a>
-        <p class="muted" style="margin-top:12px;">Setelah membayar, saldo akan masuk secara otomatis (atau minta admin untuk verifikasi).</p>
+        <p class="muted" style="margin-top:12px;">Setelah membayar, saldo akan masuk secara otomatis.</p>
       </div>
     `;
   } else {
-    // Tampilan untuk Fandirr (QRIS Inline)
     contentHtml = `
       <div class="total-box">
         <div class="label">TOTAL BAYAR</div>
@@ -1035,20 +1068,15 @@ function renderAutoDeposit(dep){
     </div>
   </div>`;
 
-  // Pasang Countdown (Hanya untuk Fandirr yang punya timer auto-poll)
   if (dep.gateway === 'fandirr') {
     const expires = new Date(dep.expires_at).getTime();
     const timerEl = $('#auto-timer', box);
     const interval = setInterval(() => {
-      if (!document.body.contains(timerEl) || state.currentAutoDeposit?.status !== 'pending') {
-        clearInterval(interval); return;
-      }
+      if (!document.body.contains(timerEl) || state.currentAutoDeposit?.status !== 'pending') { clearInterval(interval); return; }
       const now = Date.now();
       const diff = expires - now;
-      if (diff <= 0) {
-        timerEl.textContent = 'Kedaluwarsa';
-        clearInterval(interval);
-      } else {
+      if (diff <= 0) { timerEl.textContent = 'Kedaluwarsa'; clearInterval(interval); }
+      else {
         const m = Math.floor(diff / 60000);
         const s = Math.floor((diff % 60000) / 1000);
         timerEl.textContent = `${m}:${s.toString().padStart(2, '0')}`;
@@ -1063,18 +1091,12 @@ function renderAutoDeposit(dep){
     const btn = e.target;
     setBtnLoading(btn, true, 'Membatalkan...');
     try {
-      if (dep.gateway === 'fandirr' && dep.pay_id) {
-        await PaymentAPI.cancel(dep.pay_id);
-      }
+      if (dep.gateway === 'fandirr' && dep.pay_id) await PaymentAPI.cancel(dep.pay_id);
       state.currentAutoDeposit.status = 'expired';
       renderAutoDeposit(state.currentAutoDeposit);
       stopAutoPoll();
       toast('Pembayaran dibatalkan', 'info');
-    } catch(err) {
-      toast('Gagal membatalkan: ' + err.message, 'error');
-    } finally {
-      setBtnLoading(btn, false);
-    }
+    } catch(err) { toast('Gagal membatalkan: ' + err.message, 'error'); } finally { setBtnLoading(btn, false); }
   });
 }
 
@@ -1146,7 +1168,9 @@ function renderHistory(tab,rows){
   b.innerHTML=rows.map(r=>{
     if(tab==='deposits')return `<div class="row-item"><div><div><strong>#${esc(r.id)}</strong> ${statusBadge(r.status)}</div><div class="meta">${fmtDate(r.created_at||r.expires_at)}</div></div><div class="right">${rupiah(r.total||r.amount||0)}</div></div>`;
     if(tab==='log'){const a=Number(r.amount||0);return `<div class="row-item"><div><div>${esc(r.reason||r.note||'Transaksi')}</div><div class="meta">${fmtDate(r.created_at)}</div></div><div class="right" style="color:${a>=0?'var(--mint-deep)':'var(--coral-deep)'}">${a>=0?'+':''}${rupiah(a)}</div></div>`}
-    return `<div class="row-item"><div><div><strong>#${esc(r.id)}</strong> ${statusBadge(r.status)}</div><div class="meta">${esc(r.type||'')} · ${esc(r.item||'-')} · ${esc(r.server||'-')}</div>${r.number?'<div class="meta mono">'+esc(r.number)+'</div>':''}${r.otp?'<div class="meta">OTP: <strong>'+esc(r.otp)+'</strong></div>':''}</div><div class="right">${rupiah(r.price||0)}</div></div>`;
+    // Orders (termasuk akun app premium)
+    const accData = r.account_data ? `<div class="meta" style="background:var(--paper-light);padding:8px;border-radius:4px;margin-top:6px;border:1px dashed var(--ink);">${esc(r.account_data)}</div>` : '';
+    return `<div class="row-item"><div><div><strong>#${esc(r.id)}</strong> ${statusBadge(r.status)}</div><div class="meta">${esc(r.type||'')} · ${esc(r.item||'-')} · ${esc(r.server||'-')}</div>${r.number?'<div class="meta mono">'+esc(r.number)+'</div>':''}${r.otp?'<div class="meta">OTP: <strong>'+esc(r.otp)+'</strong></div>':''}${accData}</div><div class="right">${rupiah(r.price||0)}</div></div>`;
   }).join('');
 }
 
