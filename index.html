@@ -291,27 +291,19 @@ textarea.form-control { resize: vertical; min-height: 100px; }
     </div>
   </section>
 
-  <!-- PAGE: ADMIN (HIDDEN, accessed via #admin) -->
+  <!-- PAGE: ADMIN -->
   <section id="page-admin" class="page">
-    <div class="card" id="admin-login-card">
-      <h2>Admin Panel</h2>
-      <form id="form-admin-login">
-        <div class="form-group"><label class="form-label">Password Admin</label><input type="password" name="password" class="form-control"></div>
-        <button type="submit" class="btn btn-primary">Masuk</button>
-      </form>
+    <div class="flex justify-between items-center mb-2">
+      <h1>Dashboard Admin</h1>
+      <button class="btn btn-danger btn-sm" onclick="doLogout()">Logout</button>
     </div>
     
-    <div id="admin-dashboard" class="hidden">
-      <div class="flex justify-between items-center mb-2">
-        <h1>Dashboard Admin</h1>
-        <button class="btn btn-danger btn-sm" id="btn-admin-logout">Logout</button>
-      </div>
-      
+    <div id="admin-dashboard">
       <div class="admin-tabs" id="admin-tabs">
         <button class="active" data-tab="stats">Statistik & Deposit</button>
         <button data-tab="users">Kelola User</button>
         <button data-tab="articles">Artikel</button>
-        <button data-tab="settings">Pengaturan Sistem</button>
+        <button data-tab="settings">Sistem</button>
       </div>
 
       <!-- Admin Tab: Stats -->
@@ -319,7 +311,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
         <div class="grid grid-cols-2" id="admin-stats"></div>
         <div class="card mt-2">
           <h3>Deposit Menunggu Konfirmasi</h3>
-          <div id="admin-pending"></div>
+          <div id="admin-pending"><p class="muted">Memuat...</p></div>
         </div>
       </div>
 
@@ -328,7 +320,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
         <div class="card">
           <h3>Cari User</h3>
           <form id="form-admin-search" class="flex gap-2 mb-2">
-            <input type="text" name="q" class="form-control" placeholder="ID / Username / Total" required>
+            <input type="text" name="q" class="form-control" placeholder="ID / Username" required>
             <button type="submit" class="btn btn-primary" style="width:auto;">Cari</button>
           </form>
           <div id="admin-search-result"></div>
@@ -338,7 +330,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
           <form id="form-admin-topup">
             <div class="form-group"><label class="form-label">User ID</label><input type="text" name="code" class="form-control" required placeholder="ZY12345"></div>
             <div class="form-group"><label class="form-label">Nominal (+/-)</label><input type="number" name="amount" class="form-control" required placeholder="20000"></div>
-            <div class="form-group"><label class="form-label">Alasan</label><input type="text" name="reason" class="form-control" required placeholder="Bonus / Koreksi"></div>
+            <div class="form-group"><label class="form-label">Alasan</label><input type="text" name="reason" class="form-control" required placeholder="Bonus"></div>
             <button type="submit" class="btn btn-secondary">Simpan Saldo</button>
           </form>
           <p class="muted mt-2" id="admin-topup-result"></p>
@@ -351,10 +343,10 @@ textarea.form-control { resize: vertical; min-height: 100px; }
           <h3>Tulis Artikel Baru</h3>
           <form id="form-admin-article">
             <div class="form-group"><label class="form-label">Judul</label><input type="text" name="title" class="form-control" required></div>
-            <div class="form-group"><label class="form-label">Slug (Opsional)</label><input type="text" name="slug" class="form-control" placeholder="kosongkan untuk otomatis"></div>
+            <div class="form-group"><label class="form-label">Slug (Opsional)</label><input type="text" name="slug" class="form-control"></div>
             <div class="form-group"><label class="form-label">Ringkasan</label><textarea name="excerpt" class="form-control" rows="2"></textarea></div>
-            <div class="form-group"><label class="form-label">Konten (HTML diperbolehkan)</label><textarea name="content" class="form-control" rows="6" required></textarea></div>
-            <div class="form-group"><label class="form-label">URL Gambar (Opsional)</label><input type="url" name="image_url" class="form-control"></div>
+            <div class="form-group"><label class="form-label">Konten (HTML)</label><textarea name="content" class="form-control" rows="6" required></textarea></div>
+            <div class="form-group"><label class="form-label">URL Gambar</label><input type="url" name="image_url" class="form-control"></div>
             <div class="form-group"><label><input type="checkbox" name="published" checked> Publikasikan</label></div>
             <button type="submit" class="btn btn-primary">Simpan Artikel</button>
           </form>
@@ -369,7 +361,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
       <!-- Admin Tab: Settings -->
       <div id="admin-tab-settings" class="hidden">
         <div class="card">
-          <h3>⚙️ Pengaturan Margin Harga</h3>
+          <h3>⚙️ Pengaturan Margin</h3>
           <form id="form-admin-markup">
             <div class="form-group"><label class="form-label">Margin Keuntungan (%)</label><input type="number" name="markup" class="form-control" step="0.1" required></div>
             <button type="submit" class="btn btn-primary">Simpan Margin</button>
@@ -379,7 +371,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
         <div class="card">
           <h3>Buat Voucher</h3>
           <form id="form-admin-voucher">
-            <div class="form-group"><label class="form-label">Kode Voucher</label><input type="text" name="code" class="form-control" required style="text-transform:uppercase;"></div>
+            <div class="form-group"><label class="form-label">Kode</label><input type="text" name="code" class="form-control" required style="text-transform:uppercase;"></div>
             <div class="form-group"><label class="form-label">Nominal (Rp)</label><input type="number" name="amount" class="form-control" required></div>
             <div class="form-group"><label class="form-label">Maks. Pemakaian</label><input type="number" name="max" class="form-control" required value="10"></div>
             <div class="form-group"><label class="form-label">Berlaku (Hari)</label><input type="number" name="days" class="form-control" required value="7"></div>
@@ -388,10 +380,10 @@ textarea.form-control { resize: vertical; min-height: 100px; }
           <p class="muted mt-2" id="admin-voucher-result"></p>
         </div>
         <div class="card">
-          <h3>Pengumuman Beranda</h3>
+          <h3>Pengumuman</h3>
           <form id="form-admin-announcement">
             <div class="form-group"><label class="form-label">Teks (Kosongkan untuk hapus)</label><textarea name="text" class="form-control" rows="3"></textarea></div>
-            <button type="submit" class="btn btn-secondary">Simpan Pengumuman</button>
+            <button type="submit" class="btn btn-secondary">Simpan</button>
           </form>
         </div>
       </div>
@@ -488,12 +480,16 @@ function clearSession() { localStorage.removeItem('zyanhub_sess'); state.session
 
 function navigate(page) {
   const userPages = ['nokos', 'deposit', 'history', 'settings'];
-  if (userPages.includes(page) && !state.session) { toast('Silakan login terlebih dahulu', 'error'); page = 'home'; }
+  // Admin bisa akses page-admin tanpa login user
+  if (userPages.includes(page) && !state.session && !state.adminHash) { 
+    toast('Silakan login terlebih dahulu', 'error'); page = 'home'; 
+  }
 
   state.currentPage = page;
   $$('.page').forEach(p => p.classList.remove('active'));
   const target = $(`#page-${page}`); if (target) target.classList.add('active');
   
+  // Update Nav Bars
   $$('#nav-desktop button, #nav-mobile button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
 
   if (page === 'nokos') initNokosPage();
@@ -504,7 +500,14 @@ function navigate(page) {
     $('#settings-usercode').textContent = state.session.user_code;
     $('#settings-avatar').src = `https://api.dicebear.com/7.x/bottts/svg?seed=${state.session.username}&backgroundColor=ffc83d`;
   }
-  if (page === 'admin') renderAdminPage();
+  if (page === 'admin') { 
+    if(!state.adminHash) { 
+      toast('Sesi admin berakhir, silakan login ulang.', 'error'); 
+      doLogout(); 
+    } else {
+      loadAdminData(); 
+    }
+  }
   
   window.scrollTo(0, 0);
 }
@@ -513,8 +516,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $$('#nav-desktop button, #nav-mobile button').forEach(b => b.addEventListener('click', () => navigate(b.dataset.page)));
   state.session = loadSession();
   updateAuthUI();
-  if (location.hash === '#admin') navigate('admin');
-  else navigate('home');
+  navigate('home');
 });
 
 function updateAuthUI() {
@@ -526,6 +528,9 @@ function updateAuthUI() {
     $('#nokos-balance').textContent = rp(state.session.balance);
     $('#top-avatar').src = `https://api.dicebear.com/7.x/bottts/svg?seed=${state.session.username}&backgroundColor=ffc83d`;
     loadAnnouncement(); startBalancePoll();
+  } else if (state.adminHash) {
+    // UI saat admin login (bisa disesuaikan)
+    $('#guest-info').style.display = 'none'; $('#user-info').style.display = 'none';
   } else {
     $('#guest-info').style.display = 'block'; $('#user-info').style.display = 'none';
     $('#auth-box').classList.remove('hidden'); $('#dashboard-box').classList.add('hidden');
@@ -550,18 +555,47 @@ async function refreshBalance() {
   } catch {}
 }
 
-// Login
+// 🔥 LOGIKA LOGIN TERBARU: Mendeteksi Admin & User
 $('#form-login').addEventListener('submit', async e => {
   e.preventDefault();
   const btn = e.target.querySelector('button'); btn.disabled = true; btn.innerHTML = '<div class="spinner"></div>';
-  const u = e.target.username.value.toLowerCase().trim(), p = e.target.password.value;
+  const u = e.target.username.value.toLowerCase().trim();
+  const p = e.target.password.value;
+  
   try {
+    // 1. Cek apakah ini login Admin
+    if (u === 'admin') {
+      const adminHash = await sha256(p);
+      const res = await rpc('admin_stats', { p_a: adminHash });
+      
+      if (res) {
+        state.adminHash = adminHash; // Simpan sesi admin di memori
+        toast('Selamat datang, Admin!', 'success');
+        e.target.reset();
+        navigate('admin'); // Arahkan ke dashboard admin
+        return; // Selesai, hentikan proses
+      } else {
+        throw new Error('Password Admin salah');
+      }
+    }
+
+    // 2. Jika bukan admin, login sebagai user biasa
     const hash = await userHash(u, p);
     const res = await rpc('login_user', { p_username: u, p_hash: hash });
     if (!res) throw new Error('Username atau password salah');
+    
     state.session = { username: res.username, hash, user_code: res.user_code, balance: res.balance, expiry: Date.now() + 7*864e5 };
-    saveSession(state.session); updateAuthUI(); toast('Login berhasil!', 'success'); e.target.reset();
-  } catch (err) { toast(err.message, 'error'); } finally { btn.disabled = false; btn.textContent = 'Masuk Akun'; }
+    saveSession(state.session); 
+    updateAuthUI(); 
+    toast('Login berhasil!', 'success'); 
+    e.target.reset();
+    
+  } catch (err) { 
+    toast(err.message, 'error'); 
+  } finally { 
+    btn.disabled = false; 
+    btn.textContent = 'Masuk Akun'; 
+  }
 });
 
 // Register
@@ -581,7 +615,13 @@ $('#form-register').addEventListener('submit', async e => {
   } catch (err) { toast(err.message, 'error'); } finally { btn.disabled = false; btn.textContent = 'Buat Akun'; }
 });
 
-function doLogout() { clearSession(); updateAuthUI(); navigate('home'); toast('Anda telah keluar', 'info'); }
+function doLogout() { 
+  clearSession(); 
+  state.adminHash = null;
+  updateAuthUI(); 
+  navigate('home'); 
+  toast('Anda telah keluar', 'info'); 
+}
 
 async function loadAnnouncement() {
   try {
@@ -912,32 +952,13 @@ $('#form-password').addEventListener('submit', async e => {
 /* ═══════════════════════════════════════════════════════════
    ADMIN PANEL LOGIC
    ═══════════════════════════════════════════════════════════ */
-function renderAdminPage() {
-  if (state.adminHash) { $('#admin-login-card').classList.add('hidden'); $('#admin-dashboard').classList.remove('hidden'); loadAdminData(); }
-  else { $('#admin-login-card').classList.remove('hidden'); $('#admin-dashboard').classList.add('hidden'); }
-}
-
-$('#form-admin-login').addEventListener('submit', async e => {
-  e.preventDefault();
-  const btn = e.target.querySelector('button'); btn.innerHTML = '<div class="spinner"></div>'; btn.disabled = true;
-  try {
-    const hash = await sha256(e.target.password.value);
-    const res = await rpc('admin_stats', { p_a: hash });
-    if (!res) throw new Error('Password admin salah');
-    state.adminHash = hash; toast('Login admin berhasil', 'success'); renderAdminPage(); e.target.reset();
-  } catch (err) { toast(err.message, 'error'); } finally { btn.textContent = 'Masuk'; btn.disabled = false; }
-});
-
-$('#btn-admin-logout').addEventListener('click', () => { state.adminHash = null; renderAdminPage(); });
-
-// Admin Tabs
 $$('#admin-tabs button').forEach(b => {
   b.addEventListener('click', () => {
     $$('#admin-tabs button').forEach(x => x.classList.remove('active')); b.classList.add('active');
     $$('#admin-dashboard > div[id^="admin-tab-"]').forEach(d => d.classList.add('hidden'));
     $(`#admin-tab-${b.dataset.tab}`).classList.remove('hidden');
     if (b.dataset.tab === 'articles') loadAdminArticles();
-    if (b.dataset.tab === 'users') loadAdminData(); // Just to refresh
+    if (b.dataset.tab === 'users') loadAdminData();
   });
 });
 
