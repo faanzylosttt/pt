@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#f4f7f6">
+<meta name="theme-color" content="#f8fafc">
 <title>ZyanHUB — Premium Digital Store</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -72,14 +72,11 @@ p { margin: 0 0 12px; color: var(--ink-soft); font-size: 14px; }
 .btn-danger { background: var(--coral); color: white; }
 .btn-success { background: var(--mint); color: white; }
 .btn-sm { padding: 8px 16px; font-size: 12px; width: auto; border-radius: 8px; }
-.btn-icon { padding: 8px; border-radius: 8px; background: var(--bg-body); border: 1px solid var(--border); display: inline-flex; align-items: center; justify-content: center; }
 .form-group { margin-bottom: 16px; }
 .form-label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; color: var(--ink-soft); }
 .form-control { width: 100%; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-btn); background: var(--bg-card); font-family: inherit; font-size: 14px; transition: 0.2s; color: var(--ink); }
 .form-control:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-light); }
 select.form-control { appearance: none; cursor: pointer; }
-textarea.form-control { resize: vertical; min-height: 100px; }
-.input-group { display: flex; gap: 8px; }
 
 /* GRID */
 .grid { display: grid; gap: 12px; }
@@ -87,22 +84,18 @@ textarea.form-control { resize: vertical; min-height: 100px; }
 .grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 480px) { .grid-cols-2, .grid-cols-3 { grid-template-columns: 1fr; } }
 
-/* BADGES & TABS */
+/* BADGES & CHIPS */
 .badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
 .badge-pending { background: var(--gold-light); color: var(--gold-dark); }
 .badge-success { background: var(--mint-light); color: var(--mint-dark); }
 .badge-danger { background: var(--coral-light); color: var(--coral-dark); }
-.badge-blue { background: var(--blue-light); color: var(--blue); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .chip { padding: 8px 16px; border: 1px solid var(--border); border-radius: 999px; font-weight: 600; font-size: 13px; background: var(--bg-card); transition: 0.2s; color: var(--ink-soft); }
 .chip.active { background: var(--ink); color: white; border-color: var(--ink); }
 
-/* LIST & TABLES */
+/* LIST & MODAL */
 .list-item { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid #f1f5f9; }
 .list-item:last-child { border-bottom: none; padding-bottom: 0; }
-.list-item:first-child { padding-top: 0; }
-
-/* MODAL & TOAST */
 .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(4px); }
 .modal-content { background: var(--bg-card); border-radius: var(--radius-card); width: 100%; max-width: 400px; max-height: 90vh; overflow-y: auto; padding: 24px; box-shadow: var(--shadow-lg); animation: slideUp 0.3s ease; }
 @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: 0; opacity: 1; } }
@@ -112,13 +105,10 @@ textarea.form-control { resize: vertical; min-height: 100px; }
 .toast.error { background: var(--coral-dark); }
 @keyframes toastIn { from { transform: translateY(20px) scale(0.9); opacity: 0; } to { transform: 0; opacity: 1; } }
 
-/* UTILS */
+/* UTILS & SPECIFIC */
 .flex { display: flex; } .items-center { align-items: center; } .justify-between { justify-content: space-between; }
-.gap-2 { gap: 8px; } .gap-3 { gap: 12px; } .wrap { flex-wrap: wrap; }
-.text-center { text-align: center; } .mt-2 { margin-top: 8px; } .mb-2 { margin-bottom: 8px; }
-.hidden { display: none !important; }
-
-/* SPECIFIC UI */
+.gap-2 { gap: 8px; } .mt-2 { margin-top: 8px; } .mb-2 { margin-bottom: 8px; }
+.text-center { text-align: center; } .hidden { display: none !important; }
 .product-card { padding: 16px; cursor: pointer; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); transition: 0.2s; display: flex; flex-direction: column; justify-content: space-between; height: 100%; position: relative; }
 .product-card:hover { border-color: var(--gold); box-shadow: var(--shadow-md); }
 .product-price { font-size: 16px; font-weight: 800; color: var(--ink); margin-top: 8px; }
@@ -129,14 +119,10 @@ textarea.form-control { resize: vertical; min-height: 100px; }
 .spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite; display: inline-block; }
 .spinner-dark { border-color: rgba(0,0,0,0.1); border-top-color: var(--ink); }
 @keyframes spin { to { transform: rotate(360deg); } }
-
-/* ADMIN UI */
 .admin-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 16px; scrollbar-width: none; }
 .admin-tabs::-webkit-scrollbar { display: none; }
 .admin-tabs button { padding: 8px 16px; border: 1px solid var(--border); border-radius: 999px; font-weight: 600; background: var(--bg-card); white-space: nowrap; font-size: 13px; color: var(--ink-soft); }
 .admin-tabs button.active { background: var(--ink); color: white; border-color: var(--ink); }
-
-/* TIER BADGE */
 .tier-badge { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 4px; margin-left: 8px; vertical-align: middle; }
 .tier-reguler { background: #e2e8f0; color: #475569; }
 .tier-reseller { background: var(--blue-light); color: var(--blue); }
@@ -166,7 +152,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
   <section id="page-home" class="page active">
     <div class="card" style="background: linear-gradient(135deg, #fff 0%, #fef3c7 100%); border: none; text-align: center; padding: 32px 20px;" id="hero-section">
       <h1 style="font-size: 28px; margin-bottom: 8px;">Solusi OTP & Aplikasi Premium</h1>
-      <p style="font-size: 15px; max-width: 500px; margin: 0 auto;">Proses instan, harga termurah, dan garansi uang kembali. Dipercaya oleh ribuan pengguna.</p>
+      <p style="font-size: 15px; max-width: 500px; margin: 0 auto;">Proses instan, harga termurah, dan garansi uang kembali.</p>
     </div>
 
     <div id="auth-box" class="grid grid-cols-2">
@@ -205,15 +191,14 @@ textarea.form-control { resize: vertical; min-height: 100px; }
         </div>
       </div>
 
-      <!-- Referral Card -->
       <div class="card card-hover" style="background: var(--blue-light); border-color: var(--blue);">
         <div class="flex justify-between items-center">
           <div>
             <h3 style="color: var(--blue); margin-bottom: 4px;">🎁 Undang Teman, Dapat Rp 1.000!</h3>
-            <p class="muted" style="color: var(--blue); margin:0; font-size: 12px;">Bagikan kode di bawah. Bonus masuk saat temanmu deposit pertama kali.</p>
+            <p class="muted" style="color: var(--blue); margin:0; font-size: 12px;">Bonus masuk saat temanmu deposit pertama kali.</p>
           </div>
         </div>
-        <div class="input-group mt-2">
+        <div class="input-group mt-2" style="display:flex;gap:8px;">
           <input type="text" id="ref-code-input" class="form-control mono" readonly style="background: white; font-weight: bold;">
           <button class="btn btn-primary" onclick="copyReferral()" style="width: auto;">Salin</button>
         </div>
@@ -253,7 +238,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
           <h3>Pilih Layanan <span id="label-country" class="muted"></span></h3>
           <button class="btn btn-sm btn-secondary" onclick="goBackToCountry()">Kembali</button>
         </div>
-        <input type="search" id="search-service" class="form-control mb-2" placeholder="Cari layanan (WhatsApp, dll)...">
+        <input type="search" id="search-service" class="form-control mb-2" placeholder="Cari layanan...">
         <div class="grid grid-cols-2" id="list-service"></div>
       </div>
       <div id="step-product" class="card hidden">
@@ -326,17 +311,6 @@ textarea.form-control { resize: vertical; min-height: 100px; }
       <div class="muted mono" style="margin-bottom: 16px;">ID: <span id="settings-usercode">-</span></div>
       <button class="btn btn-danger btn-sm" onclick="doLogout()">Keluar Akun</button>
     </div>
-
-    <div class="card">
-      <h3>Hubungkan Telegram</h3>
-      <p class="muted">Dapatkan notifikasi OTP langsung di Telegram.</p>
-      <div class="input-group mb-2">
-        <input type="text" id="tg-link-code" class="form-control mono" readonly placeholder="Kode verifikasi">
-        <button class="btn btn-primary" onclick="generateTgCode()" style="width: auto;">Generate</button>
-      </div>
-      <a href="https://t.me/BotAnda" target="_blank" class="btn btn-secondary btn-sm" style="width:100%;">Buka Bot Telegram</a>
-    </div>
-
     <div class="card">
       <h3>Ganti Password</h3>
       <form id="form-password">
@@ -373,7 +347,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
       <div id="admin-tab-users" class="hidden">
         <div class="card">
           <h3>Cari User</h3>
-          <form id="form-admin-search" class="input-group mb-2">
+          <form id="form-admin-search" class="flex gap-2 mb-2" style="display:flex;gap:8px;">
             <input type="text" name="q" class="form-control" placeholder="ID / Username" required>
             <button type="submit" class="btn btn-primary" style="width:auto;">Cari</button>
           </form>
@@ -422,6 +396,13 @@ textarea.form-control { resize: vertical; min-height: 100px; }
           </form>
           <p class="muted mt-2" id="admin-voucher-result"></p>
         </div>
+        <div class="card">
+          <h3>Pengumuman</h3>
+          <form id="form-admin-announcement">
+            <div class="form-group"><label class="form-label">Teks (Kosongkan untuk hapus)</label><textarea name="text" class="form-control" rows="3"></textarea></div>
+            <button type="submit" class="btn btn-secondary">Simpan</button>
+          </form>
+        </div>
       </div>
     </div>
   </section>
@@ -453,15 +434,14 @@ const esc = s => s ? String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&
 
 const state = {
   session: null, currentPage: 'home',
-  adminHash: null, adminTab: 'stats',
-  processing: false, autoPoll: null, otpPoll: null,
+  adminHash: null, processing: false,
+  autoPoll: null, otpPoll: null,
   historyTab: 'orders',
   nokos: { server: 'app', step: 'product', country: null, service: null, cache: {} },
   balanceInterval: null,
   favorites: JSON.parse(localStorage.getItem('zyanhub_favs') || '[]')
 };
 
-// Sound & Notif Helpers
 function playDing() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -476,16 +456,7 @@ function playDing() {
     osc.start(); osc.stop(ctx.currentTime + 0.5);
   } catch(e) {}
 }
-function sendBrowserNotif(title, body) {
-  if (!("Notification" in window)) return;
-  if (Notification.permission === "granted") {
-    new Notification(title, { body, icon: 'https://api.dicebear.com/7.x/bottts/svg?seed=zyan' });
-  } else if (Notification.permission !== "denied") {
-    Notification.requestPermission().then(p => { if (p === "granted") new Notification(title, { body }); });
-  }
-}
 
-// UI Helpers
 function toast(msg, type = 'info') {
   const c = $('#toast-container');
   const el = document.createElement('div');
@@ -574,10 +545,9 @@ document.addEventListener('DOMContentLoaded', () => {
   navigate('home');
 });
 
-// Hitung Tier User
 function getUserTier(totalDeposit) {
-  if (totalDeposit >= 500000) return { name: 'VIP', class: 'tier-vip', disc: 0.05 }; // 5% diskon
-  if (totalDeposit >= 50000) return { name: 'RESELLER', class: 'tier-reseller', disc: 0.02 }; // 2% diskon
+  if (totalDeposit >= 500000) return { name: 'VIP', class: 'tier-vip', disc: 0.05 };
+  if (totalDeposit >= 50000) return { name: 'RESELLER', class: 'tier-reseller', disc: 0.02 };
   return { name: 'REGULER', class: 'tier-reguler', disc: 0 }; 
 }
 
@@ -616,17 +586,17 @@ async function refreshBalance() {
     const r = await rpc('login_user', { p_username: state.session.username, p_hash: state.session.hash });
     if (r && typeof r.balance === 'number') {
       const prev = state.session.balance;
-      state.session.balance = r.balance; state.session.user_code = r.user_code;
-      // Ambil total deposit (dari my_deposits atau kirim di login_user jika sudah diupdate)
-      // Simulasi: Jika deposit bertambah, UI akan terupdate.
+      state.session.balance = r.balance; 
+      state.session.user_code = r.user_code;
+      state.session.total_deposit = r.total_deposit || 0;
       saveSession(state.session);
-      $('#top-balance').textContent = rp(r.balance); $('#nokos-balance').textContent = rp(r.balance);
+      $('#top-balance').textContent = rp(r.balance); 
+      $('#nokos-balance').textContent = rp(r.balance);
       if (r.balance > prev) { toast(`Saldo masuk ${rp(r.balance - prev)}`, 'success'); playDing(); }
     }
   } catch {}
 }
 
-// Login
 $('#form-login').addEventListener('submit', async e => {
   e.preventDefault();
   const btn = e.target.querySelector('button'); btn.disabled = true; btn.innerHTML = '<div class="spinner spinner-dark"></div>';
@@ -650,7 +620,6 @@ $('#form-login').addEventListener('submit', async e => {
   } catch (err) { toast(err.message, 'error'); } finally { btn.disabled = false; btn.textContent = 'Masuk Sekarang'; }
 });
 
-// Register
 $('#form-register').addEventListener('submit', async e => {
   e.preventDefault();
   const btn = e.target.querySelector('button'); btn.disabled = true; btn.innerHTML = '<div class="spinner"></div>';
@@ -662,7 +631,6 @@ $('#form-register').addEventListener('submit', async e => {
   
   try {
     const hash = await userHash(u, p);
-    // Panggil RPC baru yang mendukung referral
     const res = await rpc('register_user', { p_username: u, p_hash: hash, p_referrer: ref });
     if (res === 'exists') throw new Error('Username sudah terdaftar');
     if (res.startsWith('ok:')) { toast('Registrasi berhasil! Silakan login.', 'success'); tgSend(`🆕 User baru: ${u} (Ref: ${ref || '-'})`); e.target.reset(); }
@@ -683,12 +651,6 @@ async function loadAnnouncement() {
 window.copyReferral = () => {
   navigator.clipboard.writeText($('#ref-code-input').value);
   toast('Link referral disalin!', 'success');
-};
-
-window.generateTgCode = () => {
-  const code = 'ZY-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-  $('#tg-link-code').value = code;
-  toast('Kode dibuat. Kirim ke Bot Telegram: /link ' + code, 'info');
 };
 
 /* ═══════════════════════════════════════════════════════════
@@ -736,8 +698,6 @@ async function fetchServices() {
   const grid = $('#list-service'); grid.innerHTML = '<p class="muted">Memuat layanan...</p>';
   try {
     const data = await apiFetch(`/services?country_id=${state.nokos.country.id}`);
-    
-    // Urutkan Favorit
     data.sort((a,b) => {
       const aFav = state.favorites.includes(a.id);
       const bFav = state.favorites.includes(b.id);
@@ -767,7 +727,7 @@ window.toggleFav = (e, id) => {
   if (idx >= 0) state.favorites.splice(idx, 1);
   else state.favorites.push(id);
   localStorage.setItem('zyanhub_favs', JSON.stringify(state.favorites));
-  fetchServices(); // Re-render
+  fetchServices(); 
 };
 
 async function fetchNokosProducts() {
@@ -777,7 +737,6 @@ async function fetchNokosProducts() {
     const tier = getUserTier(state.session.total_deposit || 0);
     
     grid.innerHTML = data.map(p => {
-      // Terapkan Diskon Tier
       let finalPrice = p.price * (1 + CONFIG.MARKUP_PERCENT / 100);
       finalPrice = finalPrice * (1 - tier.disc);
       finalPrice = Math.round(finalPrice);
@@ -868,17 +827,16 @@ window.processBuyNokos = async (id, name, price) => {
     let numbers = [];
     let refs = [];
     
-    // Loop untuk multi-order jika API tidak support bulk
     for(let i=0; i<qty; i++) {
       const res = await apiFetch('/orders/create', 'POST', { product_id: id });
       numbers.push(res.phone_number);
       refs.push(res.id);
-      await new Promise(r => setTimeout(r, 1000)); // jeda 1 detik antar order
+      await new Promise(r => setTimeout(r, 1000));
     }
     
     await rpc('update_order', { p_u: state.session.username, p_h: state.session.hash, p_id: orderId, p_status: 'waiting_otp', p_ref: refs.join(','), p_number: numbers.join(', '), p_otp: '' });
     showNokosModal(orderId, refs.join(','), numbers.join(', ')); 
-    startOtpPoll(orderId, refs[0], numbers[0]); // Polling OTP untuk nomor pertama (jika bulk, logic perlu disesuaikan)
+    startOtpPoll(orderId, refs[0], numbers[0]); 
   } catch (e) {
     if (orderId) { await rpc('refund_order', { p_u: state.session.username, p_h: state.session.hash, p_id: orderId }); await refreshBalance(); }
     hideModal(); toast(e.message, 'error');
@@ -980,8 +938,6 @@ async function startOtpPoll(dbId, ref, phone) {
           $('#btn-copy-otp').classList.remove('hidden'); 
           $('#btn-copy-otp').onclick = () => { navigator.clipboard.writeText(otp); toast('OTP disalin', 'success'); }; 
         }
-        
-        // Bunyikan suara dan kirim notifikasi
         playDing();
         sendBrowserNotif("OTP Masuk!", `Kode OTP: ${otp} untuk ${phone}`);
         toast('OTP masuk!', 'success');
@@ -1027,7 +983,7 @@ async function startAppPoll(dbId, ref, name) {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   DEPOSIT
+   DEPOSIT (DIPERBAIKI)
    ═══════════════════════════════════════════════════════════ */
 function initDepositPage() { renderChips('#chips-auto', 'input-auto-amount'); renderChips('#chips-manual', 'input-manual-amount'); }
 function renderChips(container, input) { $(container).innerHTML = CONFIG.DEPOSIT_PRESETS.map(v => `<div class="chip" onclick="setChip(this, '${input}', ${v})">${rp(v)}</div>`).join(''); }
@@ -1046,13 +1002,24 @@ $('#btn-create-auto').addEventListener('click', async () => {
   const amount = Number($('#input-auto-amount').value), gateway = $('#select-gateway').value;
   if (!amount || amount < CONFIG.DEPOSIT_MIN) return toast('Minimal deposit Rp 2.000', 'error');
   state.processing = true; const btn = $('#btn-create-auto'); btn.innerHTML = '<div class="spinner"></div>'; btn.disabled = true;
+  
   try {
     let payData;
     if (gateway === 'fandirr') {
-      const res = await fetch(`${CONFIG.PAYMENT_PROXY}/deposit?apikey=${CONFIG.PAYMENT_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount, fee: 0 }) });
-      const j = await res.json(); if (j.status !== 'success') throw new Error(j.message);
+      // Request ke Fandirr via Proxy
+      const res = await fetch(`${CONFIG.PAYMENT_PROXY}/deposit?apikey=${CONFIG.PAYMENT_KEY}`, { 
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount, fee: 0 }) 
+      });
+      
+      const text = await res.text();
+      let j;
+      try { j = JSON.parse(text); } catch { throw new Error('Server Gateway (Vercel/Fandirr) mengembalikan format HTML, bukan JSON. Cek pengaturan Proxy Anda.'); }
+      
+      if (j.status !== 'success') throw new Error(j.message || 'Gagal dari Fandirr');
+      
       payData = { id: j.data.orderId, total: j.data.amountToPay, url: j.data.qrCodeUrl, code: j.data.uniqueCode, type: 'qr' };
     } else {
+      // Ipaymu Logic
       const va = CONFIG.IPAYMU_VA, apiKey = CONFIG.IPAYMU_API_KEY;
       const body = { product: ['Deposit ZyanHUB'], qty: ['1'], price: [String(amount)], returnUrl: location.href, notifyUrl: location.href, cancelUrl: location.href, referenceId: 'DEP-'+Date.now() };
       const bodyStr = JSON.stringify(body);
@@ -1062,14 +1029,31 @@ $('#btn-create-auto').addEventListener('click', async () => {
       const signBuf = await crypto.subtle.sign('HMAC', key, encoder.encode(`POST:${va}:${bHash}`));
       const sig = [...new Uint8Array(signBuf)].map(x=>x.toString(16).padStart(2,'0')).join('');
       const d = new Date(); const ts = d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0') + String(d.getHours()).padStart(2,'0') + String(d.getMinutes()).padStart(2,'0') + String(d.getSeconds()).padStart(2,'0');
-      const res = await fetch(`${CONFIG.IPAYMU_PROXY}/payment`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'va': va, 'signature': sig, 'timestamp': ts }, body: bodyStr });
-      const j = await res.json(); if (j.Status !== 200) throw new Error(j.Message);
+      
+      const res = await fetch(`${CONFIG.IPAYMU_PROXY}/payment`, { 
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'va': va, 'signature': sig, 'timestamp': ts }, body: bodyStr 
+      });
+      
+      const text = await res.text();
+      let j;
+      try { j = JSON.parse(text); } catch { throw new Error('Server iPaymu mengembalikan format HTML, bukan JSON.'); }
+      
+      if (j.Status !== 200) throw new Error(j.Message || 'Gagal dari iPaymu');
       payData = { id: body.referenceId, total: amount, url: j.Data.Url, type: 'redirect' };
     }
+    
+    // Catat ke Database (jika error, tangkap)
     const dep = await rpc('create_auto_deposit', { p_u: state.session.username, p_h: state.session.hash, p_amount: payData.total, p_order_id: payData.id });
-    if (!dep) throw new Error('Gagal mencatat deposit');
+    if (!dep) throw new Error('Gagal mencatat deposit ke database. Cek log Supabase.');
+    
     renderAutoDeposit(dep.id, payData); startAutoPoll(dep.id, payData.id, payData.type);
-  } catch (e) { toast(e.message, 'error'); } finally { state.processing = false; btn.textContent = 'Lanjut Pembayaran'; btn.disabled = false; }
+    
+  } catch (e) { 
+    console.error(e);
+    toast(e.message, 'error'); 
+  } finally { 
+    state.processing = false; btn.textContent = 'Lanjut Pembayaran'; btn.disabled = false; 
+  }
 });
 
 function renderAutoDeposit(dbId, pay) {
@@ -1089,12 +1073,14 @@ async function startAutoPoll(dbId, ref, type) {
     try {
       let isPaid = false;
       if (type === 'qr') {
-        const res = await fetch(`${CONFIG.PAYMENT_PROXY}/status/${ref}?apikey=${CONFIG.PAYMENT_KEY}`); const j = await res.json();
+        const res = await fetch(`${CONFIG.PAYMENT_PROXY}/status/${ref}?apikey=${CONFIG.PAYMENT_KEY}`); 
+        const j = await res.json();
         if (j.status === 'settlement') isPaid = true;
       }
       if (isPaid) {
         clearInterval(state.autoPoll);
-        await rpc('mark_payment_paid', { p_u: state.session.username, p_h: state.session.hash, p_id: dbId }); await refreshBalance();
+        await rpc('mark_payment_paid', { p_u: state.session.username, p_h: state.session.hash, p_id: dbId }); 
+        await refreshBalance();
         $('#deposit-auto-active').innerHTML = `<div class="card text-center" style="border-color: var(--mint);"><h2 style="color: var(--mint-dark);">Pembayaran Berhasil!</h2><p>Saldo telah ditambahkan.</p><button class="btn btn-primary mt-2" onclick="navigate('nokos')">Mulai Belanja</button></div>`;
         playDing(); sendBrowserNotif("Deposit Berhasil", "Saldo Anda telah ditambahkan.");
         toast('Pembayaran diterima!', 'success');
@@ -1114,6 +1100,7 @@ $('#btn-create-manual').addEventListener('click', async () => {
     if (!dep) throw new Error('Gagal membuat tagihan');
     $('#deposit-manual-form').classList.add('hidden'); $('#deposit-manual-active').classList.remove('hidden');
     $('#deposit-manual-active').innerHTML = `<div class="card text-center"><span class="badge badge-pending">Menunggu Verifikasi</span><h2 class="mt-2" style="font-size: 28px;">${rp(dep.total)}</h2><p class="muted">Nominal: ${rp(dep.amount)} + Kode Unik: ${dep.unique_code}</p><div class="qris-box"><img src="${CONFIG.QRIS_IMAGE}" alt="QRIS"></div><p class="muted">Transfer persis sampai digit terakhir.</p><div class="form-group mt-2 text-left"><label class="form-label">Upload Bukti Transfer</label><input type="file" id="manual-proof" class="form-control" accept="image/*"></div><button class="btn btn-primary" id="btn-upload-proof">Kirim Bukti</button></div>`;
+    
     $('#btn-upload-proof').addEventListener('click', async () => {
       const file = $('#manual-proof').files[0]; if (!file) return toast('Pilih gambar bukti', 'error');
       const btn2 = $('#btn-upload-proof'); btn2.innerHTML = '<div class="spinner"></div>'; btn2.disabled = true;
@@ -1129,11 +1116,16 @@ $('#btn-create-manual').addEventListener('click', async () => {
         }, 'image/jpeg', 0.7);
       } catch (e) { toast(e.message, 'error'); btn2.textContent = 'Kirim Bukti'; btn2.disabled = false; }
     });
-  } catch (e) { toast(e.message, 'error'); } finally { state.processing = false; btn.textContent = 'Buat Tagihan Manual'; btn.disabled = false; }
+  } catch (e) { 
+    console.error(e); 
+    toast(e.message, 'error'); 
+  } finally { 
+    state.processing = false; btn.textContent = 'Buat Tagihan Manual'; btn.disabled = false; 
+  }
 });
 
 /* ═══════════════════════════════════════════════════════════
-   HISTORY
+   HISTORY & SETTINGS
    ═══════════════════════════════════════════════════════════ */
 $$('#history-tabs .chip').forEach(c => {
   c.addEventListener('click', () => {
@@ -1161,9 +1153,6 @@ async function loadHistory(tab) {
   } catch (e) { el.innerHTML = `<p class="muted text-center" style="color:var(--coral)">Gagal memuat: ${e.message}</p>`; }
 }
 
-/* ═══════════════════════════════════════════════════════════
-   SETTINGS
-   ═══════════════════════════════════════════════════════════ */
 $('#form-password').addEventListener('submit', async e => {
   e.preventDefault();
   const oldPw = e.target.old.value, newPw = e.target.new.value;
@@ -1221,7 +1210,6 @@ window.adminReject = async (id) => {
   try { await rpc('admin_reject', { p_a: state.adminHash, p_id: id }); toast('Deposit ditolak', 'info'); loadAdminData(); } catch (e) { toast(e.message, 'error'); }
 };
 
-// Search & Topup
 $('#form-admin-search').addEventListener('submit', async e => {
   e.preventDefault();
   const q = e.target.q.value;
@@ -1243,7 +1231,6 @@ $('#form-admin-topup').addEventListener('submit', async e => {
   } catch (err) { $('#admin-topup-result').textContent = 'Gagal: ' + err.message; }
 });
 
-// Articles
 async function loadAdminArticles() {
   const b = $('#admin-articles-list'); b.innerHTML = '<p class="muted">Memuat...</p>';
   try {
@@ -1277,7 +1264,6 @@ $('#form-admin-article').addEventListener('submit', async e => {
   } catch (err) { $('#admin-article-result').textContent = 'Gagal: ' + err.message; } finally { btn.textContent = 'Simpan Artikel'; btn.disabled = false; }
 });
 
-// Markup & Voucher & Announcement
 $('#form-admin-markup').addEventListener('submit', async e => {
   e.preventDefault();
   const pct = new FormData(e.target).get('markup');
