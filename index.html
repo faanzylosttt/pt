@@ -204,7 +204,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
       <p style="font-size: 15px; max-width: 500px; margin: 0 auto;">Proses instan, harga termurah, dan garansi uang kembali.</p>
     </div>
 
-    <!-- AUTH SECTION (Login & Register Separated by Tabs) -->
+    <!-- AUTH SECTION -->
     <div id="auth-box" class="card card-hover">
       <div class="auth-tabs">
         <button class="auth-tab active" data-target="login">Masuk</button>
@@ -227,7 +227,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
       </div>
     </div>
 
-    <!-- DASHBOARD (shown after login) -->
+    <!-- DASHBOARD -->
     <div id="dashboard-box" class="hidden">
       <div class="card card-hover" style="background: linear-gradient(135deg, #fff 0%, #f1f5f9 100%);">
         <div class="flex items-center gap-3 mb-2">
@@ -277,6 +277,10 @@ textarea.form-control { resize: vertical; min-height: 100px; }
         <button class="chip" data-s="s1">Nokos S1</button>
         <button class="chip" data-s="s2">Nokos S2</button>
         <button class="chip" data-s="s3">Nokos S3</button>
+        <button class="chip" data-s="s4">Nokos S4</button>
+        <button class="chip" data-s="s5">Nokos S5</button>
+        <button class="chip" data-s="s6">Nokos S6</button>
+        <button class="chip" data-s="s7">Nokos S7</button>
       </div>
     </div>
 
@@ -580,7 +584,7 @@ async function tgSend(text) {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   AUTH TABS (Login / Register Toggle)
+   AUTH TABS
    ═══════════════════════════════════════════════════════════ */
 $$('.auth-tab').forEach(tab => {
   tab.addEventListener('click', () => {
@@ -762,9 +766,22 @@ function goBackToService() { $('#step-product').classList.add('hidden'); $('#ste
 
 const apiFetch = async (path, method = 'GET', body = null) => {
   const base = CONFIG.NOKOS_SERVERS[state.nokos.server];
+  if (!base) throw new Error(`Server ${state.nokos.server} belum dikonfigurasi di config.js`);
+  
   const opts = { method, headers: { 'Authorization': `Bearer ${CONFIG.NOKOS_KEY}`, 'Content-Type': 'application/json' } };
   if (body) opts.body = JSON.stringify(body);
-  const res = await fetch(base + path, opts); const j = await res.json();
+  
+  const res = await fetch(base + path, opts);
+  const text = await res.text();
+  
+  let j;
+  try { 
+    j = JSON.parse(text); 
+  } catch (e) { 
+    console.error("RAW RESPONSE:", text.substring(0, 200));
+    throw new Error(`Respons bukan JSON (HTTP ${res.status}). Cek rute proxy /zk di Vercel.`); 
+  }
+  
   if (!res.ok || j.success === false) throw new Error(j.message || j.error?.details || 'API Error');
   return j.data;
 };
@@ -773,8 +790,12 @@ async function fetchCountries() {
   const grid = $('#list-country'); grid.innerHTML = '<p class="muted">Memuat negara...</p>';
   try {
     const data = await apiFetch('/countries');
+    if (!Array.isArray(data)) throw new Error('Format API berubah, bukan Array.');
     grid.innerHTML = data.map(c => `<div class="product-card card-hover" onclick="selectCountry('${c.id}', '${esc(c.name)}')"><h3 style="margin:0;">${esc(c.name)}</h3><p class="muted">Kode: ${esc(c.code || c.id)}</p></div>`).join('');
-  } catch (e) { grid.innerHTML = `<p class="muted" style="color:var(--coral)">Gagal: ${esc(e.message)}</p>`; }
+  } catch (e) { 
+    console.error(e);
+    grid.innerHTML = `<p class="muted" style="color:var(--coral)">Gagal: ${esc(e.message)}</p>`; 
+  }
 }
 window.selectCountry = (id, name) => {
   state.nokos.country = { id, name };
@@ -786,6 +807,8 @@ async function fetchServices() {
   const grid = $('#list-service'); grid.innerHTML = '<p class="muted">Memuat layanan...</p>';
   try {
     const data = await apiFetch(`/services?country_id=${state.nokos.country.id}`);
+    if (!Array.isArray(data)) throw new Error('Format API berubah, bukan Array.');
+    
     data.sort((a,b) => {
       const aFav = state.favorites.includes(a.id);
       const bFav = state.favorites.includes(b.id);
@@ -802,7 +825,10 @@ async function fetchServices() {
         <div class="product-price">${rp(s.price)}</div>
       </div>`;
     }).join('');
-  } catch (e) { grid.innerHTML = `<p class="muted" style="color:var(--coral)">Gagal: ${esc(e.message)}</p>`; }
+  } catch (e) { 
+    console.error(e);
+    grid.innerHTML = `<p class="muted" style="color:var(--coral)">Gagal: ${esc(e.message)}</p>`; 
+  }
 }
 window.selectService = (id, name) => {
   state.nokos.service = { id, name };
@@ -822,6 +848,9 @@ async function fetchNokosProducts() {
   const grid = $('#list-product'); grid.innerHTML = '<p class="muted">Memuat varian...</p>';
   try {
     const data = await apiFetch(`/products?service_id=${state.nokos.service.id}&country_id=${state.nokos.country.id}`);
+    if (!Array.isArray(data)) throw new Error('Format API berubah, bukan Array.');
+    if (data.length === 0) { grid.innerHTML = '<p class="muted">Tidak ada varian tersedia.</p>'; return; }
+
     const tier = getUserTier(state.session.total_deposit || 0);
     
     grid.innerHTML = data.map(p => {
@@ -841,14 +870,20 @@ async function fetchNokosProducts() {
         </div>
       </div>`;
     }).join('');
-  } catch (e) { grid.innerHTML = `<p class="muted" style="color:var(--coral)">Gagal: ${esc(e.message)}</p>`; }
+  } catch (e) { 
+    console.error(e);
+    grid.innerHTML = `<p class="muted" style="color:var(--coral)">Gagal: ${esc(e.message)}</p>`; 
+  }
 }
 
 async function fetchAppProducts() {
   const grid = $('#list-product'); grid.innerHTML = '<p class="muted">Memuat aplikasi premium...</p>';
   try {
     const data = await apiFetch('/products');
-    const tier = getUserTier(state.session.total_deposit || 0);
+    if (!Array.isArray(data)) throw new Error('Format API berubah, bukan Array.');
+    if (data.length === 0) { grid.innerHTML = '<p class="muted">Tidak ada produk tersedia.</p>'; return; }
+
+    const tier = getUserTier(state.session?.total_deposit || 0);
 
     grid.innerHTML = data.map(p => {
       let finalPrice = p.price * (1 + CONFIG.MARKUP_PERCENT / 100);
@@ -867,7 +902,10 @@ async function fetchAppProducts() {
         </div>
       </div>`;
     }).join('');
-  } catch (e) { grid.innerHTML = `<p class="muted" style="color:var(--coral)">Gagal: ${esc(e.message)}</p>`; }
+  } catch (e) { 
+    console.error(e);
+    grid.innerHTML = `<p class="muted" style="color:var(--coral)">Gagal: ${esc(e.message)}</p>`; 
+  }
 }
 
 async function createOrderInDB(type, itemName, price, qty = 1) {
@@ -1140,13 +1178,11 @@ function renderAutoDeposit(dbId, pay) {
   
   let html = `<div class="card"><div class="qris-display">`;
   
-  // Total di atas
   html += `<div class="qris-total">
     <span class="qris-total-label">Total Pembayaran</span>
     <span class="qris-total-amount">${rp(pay.total)}</span>
   </div>`;
   
-  // QRIS frame atau tombol iPaymu
   if (pay.type === 'qr') {
     html += `<div class="qris-frame">
       <img src="${pay.url}" alt="QRIS" onclick="window.open('${pay.url}', '_blank')" title="Klik untuk memperbesar">
@@ -1167,13 +1203,11 @@ function renderAutoDeposit(dbId, pay) {
     </div>`;
   }
   
-  // Timer
   html += `<div class="qris-timer">
     <span class="label">Sisa Waktu</span>
     <span class="value" id="qris-countdown">30:00</span>
   </div>`;
   
-  // Status
   html += `<div class="text-center" style="margin-bottom: 16px;">
     <div class="spinner spinner-dark"></div>
     <p class="muted mt-2">Menunggu pembayaran otomatis terverifikasi...</p>
@@ -1182,10 +1216,9 @@ function renderAutoDeposit(dbId, pay) {
   html += `</div></div>`;
   $('#deposit-auto-active').innerHTML = html;
   
-  // Start countdown
   if (state.timerPoll) clearInterval(state.timerPoll);
   const startTime = Date.now();
-  const duration = 30 * 60 * 1000; // 30 menit
+  const duration = 30 * 60 * 1000;
   
   state.timerPoll = setInterval(() => {
     const remaining = duration - (Date.now() - startTime);
